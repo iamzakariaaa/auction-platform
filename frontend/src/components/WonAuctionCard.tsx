@@ -1,5 +1,13 @@
 import { Link } from "react-router-dom";
 
+import {
+  Trophy,
+  CircleCheck,
+  ArrowUpRight,
+  CalendarDays,
+  Hash,
+} from "lucide-react";
+
 import type {
   WonAuction,
 } from "../types/auction";
@@ -17,65 +25,111 @@ function WonAuctionCard({
   auction,
 }: WonAuctionCardProps) {
   return (
-    <article className="won-auction-card">
-      <div className="won-auction-heading">
-        <div>
-          <p className="won-auction-label">
-            Winning auction
-          </p>
+    <article className="account-item-card won-auction-card">
+      <div className="account-card-top">
+        <span className="account-item-icon won-item-icon">
+          <Trophy
+            size={23}
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+        </span>
 
-          <h2>{auction.title}</h2>
-        </div>
+        <span className="account-status won-badge">
+          <CircleCheck
+            size={14}
+            strokeWidth={2}
+            aria-hidden="true"
+          />
 
-        <span className="won-badge">
           Won
         </span>
       </div>
 
-      <dl className="won-auction-details">
+      <div className="account-card-title">
+        <span className="account-item-label">
+          Winning auction
+        </span>
+
+        <h2>
+          <Link
+            to={`/auctions/${auction.auctionId}`}
+          >
+            {auction.title}
+          </Link>
+        </h2>
+      </div>
+
+      <div className="won-price-panel">
+        <span>Winning amount</span>
+
+        <strong>
+          {auction.winningAmount === null
+            ? "Not available"
+            : formatMoney(
+                auction.winningAmount,
+              )}
+        </strong>
+      </div>
+
+      <dl className="account-card-details">
         <div>
-          <dt>Winning amount</dt>
+          <dt>
+            <CalendarDays
+              size={15}
+              aria-hidden="true"
+            />
+
+            Auction ended
+          </dt>
 
           <dd>
-            {auction.winningAmount ===
-            null
-              ? "Not available"
-              : formatMoney(
-                  auction.winningAmount,
-                )}
+            <time dateTime={auction.endedAt}>
+              {formatDateTime(
+                auction.endedAt,
+              )}
+            </time>
           </dd>
         </div>
 
         <div>
-          <dt>Ended</dt>
+          <dt>
+            <Hash
+              size={15}
+              aria-hidden="true"
+            />
 
-          <dd>
-            {formatDateTime(
-              auction.endedAt,
-            )}
-          </dd>
-        </div>
+            Winning bid
+          </dt>
 
-        <div>
-          <dt>Winning bid</dt>
-
-          <dd>
+          <dd
+            className="won-bid-reference"
+            title={
+              auction.winningBidId ??
+              undefined
+            }
+          >
             {auction.winningBidId
-              ? auction.winningBidId.slice(
-                  0,
-                  8,
-                )
+              ? auction.winningBidId.slice(0, 8)
               : "Not available"}
           </dd>
         </div>
       </dl>
 
-      <Link
-        className="won-auction-link"
-        to={`/auctions/${auction.auctionId}`}
-      >
-        View auction
-      </Link>
+      <div className="account-card-footer">
+        <Link
+          className="account-card-link"
+          to={`/auctions/${auction.auctionId}`}
+          aria-label={`View auction: ${auction.title}`}
+        >
+          <span>View auction</span>
+
+          <ArrowUpRight
+            size={18}
+            aria-hidden="true"
+          />
+        </Link>
+      </div>
     </article>
   );
 }

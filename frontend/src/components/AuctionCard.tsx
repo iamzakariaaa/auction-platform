@@ -1,27 +1,77 @@
 import { Link } from "react-router-dom";
 
 import {
+  ArrowUpRight,
+  CalendarDays,
+  Clock3,
+  ImageOff,
+} from "lucide-react";
+
+import {
   resolveAuctionImageUrl,
 } from "../api/auctionApi";
 
 import type {
+  AuctionStatus,
   AuctionSummary,
 } from "../types/auction";
 
 import {
   formatMoney,
+  formatDateTime,
 } from "../utils/formats";
 
 interface AuctionCardProps {
   auction: AuctionSummary;
 }
 
+const STATUS_LABELS: Record<AuctionStatus, string> = {
+  DRAFT: "Draft",
+  SCHEDULED: "Upcoming",
+  ACTIVE: "Live now",
+  ENDED: "Ended",
+  CANCELLED: "Cancelled",
+};
+
 function AuctionCard({
   auction,
 }: AuctionCardProps) {
+  const detailsPath =
+    `/auctions/${auction.id}`;
+
+  const isScheduled =
+    auction.status === "SCHEDULED";
+
+  const isActive =
+    auction.status === "ACTIVE";
+
+  const isEnded =
+    auction.status === "ENDED";
+
+  const showDate =
+    isScheduled || isActive || isEnded;
+
+  const auctionDate =
+    isScheduled
+      ? auction.startTime
+      : auction.endTime;
+
+  const priceLabel =
+    isScheduled || auction.status === "DRAFT"
+      ? "Starting price"
+      : isEnded
+        ? "Final price"
+        : "Current price";
+
   return (
     <article className="auction-card">
-      <div className="auction-card-image-wrapper">
+      {/* Product Image */}
+
+      <Link
+        to={detailsPath}
+        className="auction-card-image-wrapper"
+        aria-label={`View ${auction.title}`}
+      >
         {auction.primaryImageUrl ? (
           <img
             className="auction-card-image"
@@ -30,38 +80,101 @@ function AuctionCard({
             )}
             alt={auction.title}
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="auction-card-placeholder">
-            No image
+            <ImageOff
+              size={32}
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+
+            <span>No image available</span>
           </div>
         )}
-      </div>
 
-      <span
-        className={`auction-card-status auction-card-status-${auction.status.toLowerCase()}`}
-      >
-        {auction.status}
-      </span>
-
-      <h2>{auction.title}</h2>
-
-      <p className="auction-card-price-label">
-        Current price
-      </p>
-
-      <strong className="auction-card-price">
-        {formatMoney(
-          auction.currentPrice,
-        )}
-      </strong>
-
-      <div className="auction-card-actions">
-        <Link
-          to={`/auctions/${auction.id}`}
+        <span
+          className={`auction-card-status auction-card-status-${auction.status.toLowerCase()}`}
         >
-          View auction
-        </Link>
+          <span
+            className="auction-status-dot"
+            aria-hidden="true"
+          />
+
+          {STATUS_LABELS[auction.status]}
+        </span>
+      </Link>
+
+      {/* Product Information */}
+
+      <div className="auction-card-content">
+        <h2 className="auction-card-title">
+          <Link to={detailsPath}>
+            {auction.title}
+          </Link>
+        </h2>
+
+        <div className="auction-card-price-section">
+          <span className="auction-card-price-label">
+            {priceLabel}
+          </span>
+
+          <strong className="auction-card-price">
+            {formatMoney(auction.currentPrice)}
+          </strong>
+        </div>
+
+        {/* Auction Schedule */}
+
+        {showDate && (
+          <div className="auction-card-date">
+            {isScheduled ? (
+              <CalendarDays
+                size={15}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            ) : (
+              <Clock3
+                size={15}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            )}
+
+            <div className="auction-card-date-content">
+              <span>
+                {isScheduled
+                  ? "Starts"
+                  : isEnded
+                    ? "Ended"
+                    : "Ends"}
+              </span>
+
+              <time dateTime={auctionDate}>
+                {formatDateTime(auctionDate)}
+              </time>
+            </div>
+          </div>
+        )}
+
+        {/* Details Action */}
+
+        <div className="auction-card-actions">
+          <Link
+            to={detailsPath}
+            aria-label={`View auction: ${auction.title}`}
+          >
+            <span>View auction</span>
+
+            <ArrowUpRight
+              size={17}
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+          </Link>
+        </div>
       </div>
     </article>
   );

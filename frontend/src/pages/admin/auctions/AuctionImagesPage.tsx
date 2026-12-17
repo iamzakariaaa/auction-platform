@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
 } from "react";
+
 import {
   Link,
   useLocation,
@@ -10,30 +11,45 @@ import {
 } from "react-router-dom";
 
 import {
+  ArrowLeft,
+  Pencil,
+  Images,
+  CloudUpload,
+  Plus,
+  Info,
+  ImageOff,
+  CircleAlert,
+  CircleCheck,
+  LoaderCircle,
+  RefreshCw,
+  ArrowUpRight,
+} from "lucide-react";
+
+import {
   getApiErrorMessage,
 } from "../../../api/getApiErrorMessage";
 
 import AuctionImageCard from
   "../../../components/AuctionImageCard";
-import EmptyState from
-  "../../../components/EmptyState";
-import ErrorMessage from
-  "../../../components/ErrorMessage";
-import LoadingState from
-  "../../../components/LoadingState";
-import SuccessMessage from
-  "../../../components/SuccessMessage";
+
+import AdminLayout from
+  "../../../layouts/AdminLayout";
 
 import useDeleteAuctionImageMutation from
   "../../../hooks/mutations/useDeleteAuctionImageMutation";
+
 import useSetPrimaryAuctionImageMutation from
   "../../../hooks/mutations/useSetPrimaryAuctionImageMutation";
+
 import useUploadAuctionImagesMutation from
   "../../../hooks/mutations/useUploadAuctionImagesMutation";
+
 import useAuctionImagesQuery from
   "../../../hooks/queries/useAuctionImagesQuery";
 
 import "./AuctionImagesPage.css";
+
+const MAX_IMAGES = 8;
 
 interface LocationState {
   message?: string;
@@ -47,14 +63,10 @@ function AuctionImagesPage() {
   const location = useLocation();
 
   const locationState =
-    location.state as
-      | LocationState
-      | null;
+    location.state as LocationState | null;
 
   const fileInputRef =
-    useRef<HTMLInputElement | null>(
-      null,
-    );
+    useRef<HTMLInputElement | null>(null);
 
   const [
     actionErrorMessage,
@@ -68,10 +80,12 @@ function AuctionImagesPage() {
     locationState?.message ?? "",
   );
 
+  /* ========================================
+     Queries and Mutations
+     ======================================== */
+
   const imagesQuery =
-    useAuctionImagesQuery(
-      auctionId,
-    );
+    useAuctionImagesQuery(auctionId);
 
   const uploadMutation =
     useUploadAuctionImagesMutation();
@@ -85,6 +99,34 @@ function AuctionImagesPage() {
   const images =
     imagesQuery.data ?? [];
 
+  const imageCount =
+    images.length;
+
+  const remainingSlots = Math.max(
+    0,
+    MAX_IMAGES - imageCount,
+  );
+
+  const usedPercentage = Math.min(
+    100,
+    (imageCount / MAX_IMAGES) * 100,
+  );
+
+  const actionPending =
+    uploadMutation.isPending ||
+    setPrimaryMutation.isPending ||
+    deleteMutation.isPending;
+
+  const uploadDisabled =
+    actionPending ||
+    imagesQuery.isPending ||
+    imagesQuery.isError ||
+    remainingSlots === 0;
+
+  /* ========================================
+     Error Messages
+     ======================================== */
+
   const queryErrorMessage =
     imagesQuery.isError
       ? getApiErrorMessage(
@@ -97,9 +139,12 @@ function AuctionImagesPage() {
     actionErrorMessage ||
     queryErrorMessage;
 
+  /* ========================================
+     Upload Images
+     ======================================== */
+
   async function handleUpload(
-    event:
-      ChangeEvent<HTMLInputElement>,
+    event: ChangeEvent<HTMLInputElement>,
   ) {
     const files = Array.from(
       event.target.files ?? [],
@@ -109,19 +154,22 @@ function AuctionImagesPage() {
 
     if (
       !auctionId ||
-      files.length === 0
+      files.length === 0 ||
+      uploadDisabled
     ) {
       return;
     }
 
     if (
-      images.length +
-        files.length >
-      8
+      images.length + files.length >
+      MAX_IMAGES
     ) {
       setActionErrorMessage(
         "An auction cannot contain more than 8 images.",
       );
+
+      setSuccessMessage("");
+
       return;
     }
 
@@ -148,16 +196,19 @@ function AuctionImagesPage() {
       );
     } finally {
       if (fileInputRef.current) {
-        fileInputRef.current.value =
-          "";
+        fileInputRef.current.value = "";
       }
     }
   }
 
+  /* ========================================
+     Set Primary Image
+     ======================================== */
+
   async function handleSetPrimary(
     imageId: string,
   ) {
-    if (!auctionId) {
+    if (!auctionId || actionPending) {
       return;
     }
 
@@ -171,7 +222,7 @@ function AuctionImagesPage() {
       });
 
       setSuccessMessage(
-        "Primary image updated.",
+        "Primary image updated successfully.",
       );
     } catch (error) {
       setActionErrorMessage(
@@ -183,17 +234,20 @@ function AuctionImagesPage() {
     }
   }
 
+  /* ========================================
+     Delete Image
+     ======================================== */
+
   async function handleDelete(
     imageId: string,
   ) {
-    if (!auctionId) {
+    if (!auctionId || actionPending) {
       return;
     }
 
-    const confirmed =
-      window.confirm(
-        "Delete this auction image?",
-      );
+    const confirmed = window.confirm(
+      "Delete this auction image?",
+    );
 
     if (!confirmed) {
       return;
@@ -221,140 +275,561 @@ function AuctionImagesPage() {
     }
   }
 
+  /* ========================================
+     Missing Auction ID
+     ======================================== */
+
   if (!auctionId) {
     return (
-      <main className="auction-images-page">
-        <ErrorMessage
-          message="The auction identifier is missing."
-        />
-      </main>
+      <AdminLayout>
+        <section className="auction-images-page">
+          <div className="auction-images-state">
+            <span className="auction-images-state-icon auction-images-state-icon-error">
+              <CircleAlert
+                size={32}
+                strokeWidth={1.7}
+                aria-hidden="true"
+              />
+            </span>
+
+            <h1>Auction not found</h1>
+
+            <p role="alert">
+              The auction identifier is missing.
+            </p>
+
+            <Link
+              className="auction-images-primary-button"
+              to="/admin/auctions"
+            >
+              <ArrowLeft
+                size={17}
+                aria-hidden="true"
+              />
+
+              Back to auctions
+            </Link>
+          </div>
+        </section>
+      </AdminLayout>
     );
   }
 
+  /* ========================================
+     Page Layout
+     ======================================== */
+
   return (
-    <main className="auction-images-page">
-      <header className="auction-images-header">
-        <div>
-          <p className="eyebrow">
-            Admin
-          </p>
+    <AdminLayout>
+      <section className="auction-images-page">
 
-          <h1>
-            Manage Auction Images
-          </h1>
+        {/* Back Navigation */}
 
-          <p>
-            Upload up to eight JPEG,
-            PNG, or WebP images.
-          </p>
+        <Link
+          className="auction-images-back"
+          to="/admin/auctions"
+        >
+          <ArrowLeft
+            size={18}
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+
+          Back to auctions
+        </Link>
+
+        {/* Page Header */}
+
+        <header className="auction-images-header">
+          <div>
+            <p className="auction-images-eyebrow">
+              Auction management
+            </p>
+
+            <h1>Auction images.</h1>
+
+            <p className="auction-images-description">
+              Manage product photos and choose
+              the primary image for your auction.
+            </p>
+          </div>
+
+          <div className="auction-images-header-actions">
+            <Link
+              className="auction-images-secondary-button"
+              to={`/admin/auctions/${auctionId}/edit`}
+            >
+              <Pencil
+                size={17}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+
+              Edit details
+            </Link>
+
+            <Link
+              className="auction-images-secondary-button"
+              to={`/auctions/${auctionId}`}
+            >
+              <ArrowUpRight
+                size={18}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+
+              View auction
+            </Link>
+          </div>
+        </header>
+
+        {/* =================================
+            Feedback Messages
+            ================================= */}
+
+        {displayedErrorMessage && (
+          <div
+            className="auction-images-feedback auction-images-feedback-error"
+            role="alert"
+          >
+            <CircleAlert
+              size={20}
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+
+            <p>{displayedErrorMessage}</p>
+          </div>
+        )}
+
+        {successMessage && (
+          <div
+            className="auction-images-feedback auction-images-feedback-success"
+            role="status"
+          >
+            <CircleCheck
+              size={20}
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+
+            <p>{successMessage}</p>
+          </div>
+        )}
+
+        {/* =================================
+            Image Library and Upload
+            ================================= */}
+
+        <section className="auction-images-library">
+          <header className="auction-images-library-header">
+            <div className="auction-images-library-heading">
+              <span className="auction-images-library-icon">
+                <Images
+                  size={24}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              </span>
+
+              <div>
+                <h2>Image library</h2>
+
+                <p>
+                  Upload up to eight images
+                  for this auction.
+                </p>
+              </div>
+            </div>
+
+            {imagesQuery.isSuccess && (
+              <span className="auction-images-count">
+                {imageCount} / {MAX_IMAGES} images
+              </span>
+            )}
+          </header>
+
+          {/* Image Capacity */}
+
+          {imagesQuery.isSuccess && (
+            <div className="auction-images-capacity">
+              <div className="auction-images-capacity-label">
+                <span>Image capacity</span>
+
+                <strong>
+                  {imageCount} of {MAX_IMAGES} used
+                </strong>
+              </div>
+
+              <div
+                className="auction-images-capacity-track"
+                role="progressbar"
+                aria-label="Image slots used"
+                aria-valuemin={0}
+                aria-valuemax={MAX_IMAGES}
+                aria-valuenow={Math.min(
+                  imageCount,
+                  MAX_IMAGES,
+                )}
+              >
+                <div
+                  className={`auction-images-capacity-fill ${
+                    remainingSlots === 0
+                      ? "auction-images-capacity-full"
+                      : ""
+                  }`}
+                  style={{
+                    width: `${usedPercentage}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Upload Area */}
+
+          <div className="auction-images-upload">
+            <span className="auction-images-upload-icon">
+              {uploadMutation.isPending ? (
+                <LoaderCircle
+                  className="auction-images-spinner"
+                  size={34}
+                  strokeWidth={1.6}
+                  aria-hidden="true"
+                />
+              ) : (
+                <CloudUpload
+                  size={34}
+                  strokeWidth={1.6}
+                  aria-hidden="true"
+                />
+              )}
+            </span>
+
+            <div className="auction-images-upload-content">
+              <h3>
+                {uploadMutation.isPending
+                  ? "Uploading images..."
+                  : "Upload product images"}
+              </h3>
+
+              <p>
+                Choose clear photos that
+                accurately represent your item.
+              </p>
+
+              <span className="auction-images-upload-formats">
+                JPEG, PNG or WebP · Maximum 5 MB each
+              </span>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              hidden
+              disabled={uploadDisabled}
+              onChange={(event) =>
+                void handleUpload(event)
+              }
+            />
+
+            <button
+              className="auction-images-primary-button"
+              type="button"
+              disabled={uploadDisabled}
+              onClick={() =>
+                fileInputRef.current?.click()
+              }
+            >
+              {uploadMutation.isPending ? (
+                <LoaderCircle
+                  className="auction-images-spinner"
+                  size={18}
+                  aria-hidden="true"
+                />
+              ) : (
+                <Plus
+                  size={19}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              )}
+
+              {uploadMutation.isPending
+                ? "Uploading..."
+                : remainingSlots === 0
+                  ? "Image limit reached"
+                  : "Select images"}
+            </button>
+
+            {imagesQuery.isSuccess && (
+              <p className="auction-images-remaining">
+                {remainingSlots === 0
+                  ? "Delete an existing image before uploading another."
+                  : `${remainingSlots} image ${
+                      remainingSlots === 1
+                        ? "slot"
+                        : "slots"
+                    } remaining`}
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* =================================
+            Uploaded Images
+            ================================= */}
+
+        <section
+          className="auction-images-collection"
+          aria-labelledby="uploaded-images-heading"
+          aria-busy={
+            imagesQuery.isFetching ||
+            actionPending
+          }
+        >
+          <header className="auction-images-results-header">
+            <div>
+              <h2 id="uploaded-images-heading">
+                Uploaded images
+              </h2>
+
+              <p>
+                Choose your main photo
+                and manage existing images.
+              </p>
+            </div>
+
+            <button
+              className="auction-images-refresh-button"
+              type="button"
+              disabled={
+                imagesQuery.isFetching ||
+                actionPending
+              }
+              onClick={() => {
+                void imagesQuery.refetch();
+              }}
+            >
+              <RefreshCw
+                size={16}
+                strokeWidth={1.8}
+                className={
+                  imagesQuery.isFetching
+                    ? "auction-images-spinner"
+                    : undefined
+                }
+                aria-hidden="true"
+              />
+
+              Refresh
+            </button>
+          </header>
+
+          {/* Loading State */}
+
+          {imagesQuery.isPending ? (
+            <div
+              className="auction-images-grid"
+              aria-hidden="true"
+            >
+              {Array.from(
+                { length: 3 },
+                (_, index) => (
+                  <AuctionImageSkeleton
+                    key={index}
+                  />
+                ),
+              )}
+            </div>
+
+          /* Error State */
+
+          ) : imagesQuery.isError &&
+            images.length === 0 ? (
+            <div className="auction-images-state">
+              <span className="auction-images-state-icon auction-images-state-icon-error">
+                <CircleAlert
+                  size={32}
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
+              </span>
+
+              <h3>Images unavailable</h3>
+
+              <p>
+                The auction images could not
+                be loaded. Please try again.
+              </p>
+
+              <button
+                className="auction-images-secondary-button"
+                type="button"
+                disabled={imagesQuery.isFetching}
+                onClick={() => {
+                  void imagesQuery.refetch();
+                }}
+              >
+                <RefreshCw
+                  size={17}
+                  aria-hidden="true"
+                />
+
+                Try again
+              </button>
+            </div>
+
+          /* Empty State */
+
+          ) : images.length === 0 ? (
+            <div className="auction-images-state">
+              <span className="auction-images-state-icon">
+                <ImageOff
+                  size={34}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+              </span>
+
+              <h3>No images uploaded yet</h3>
+
+              <p>
+                Add your first product image
+                to help bidders discover
+                and evaluate your item.
+              </p>
+
+              <button
+                className="auction-images-secondary-button"
+                type="button"
+                disabled={uploadDisabled}
+                onClick={() =>
+                  fileInputRef.current?.click()
+                }
+              >
+                <Plus
+                  size={18}
+                  aria-hidden="true"
+                />
+
+                Add first image
+              </button>
+            </div>
+
+          /* Image Cards */
+
+          ) : (
+            <div className="auction-images-grid">
+              {images.map((image) => (
+                <AuctionImageCard
+                  key={image.id}
+                  image={image}
+                  busy={actionPending}
+                  onSetPrimary={(imageId) =>
+                    void handleSetPrimary(
+                      imageId,
+                    )
+                  }
+                  onDelete={(imageId) =>
+                    void handleDelete(
+                      imageId,
+                    )
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* =================================
+            Information Note
+            ================================= */}
+
+        <div className="auction-images-note">
+          <Info
+            size={19}
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+
+          <div>
+            <strong>About primary images</strong>
+
+            <p>
+              The primary image is displayed
+              on marketplace auction cards.
+              Image changes are saved immediately.
+            </p>
+          </div>
         </div>
 
-        <div className="auction-images-header-actions">
+        {/* Footer Navigation */}
+
+        <div className="auction-images-footer">
           <Link
-            className="secondary-button"
+            className="auction-images-secondary-button"
             to={`/admin/auctions/${auctionId}/edit`}
           >
-            Edit Auction Details
+            <Pencil
+              size={17}
+              aria-hidden="true"
+            />
+
+            Edit auction details
           </Link>
 
           <Link
-            className="secondary-button"
+            className="auction-images-primary-button"
             to="/admin/auctions"
           >
-            Back to Auctions
+            <CheckIcon />
+
+            Back to auctions
           </Link>
         </div>
-      </header>
-
-      <ErrorMessage
-        message={
-          displayedErrorMessage
-        }
-      />
-
-      <SuccessMessage
-        message={successMessage}
-      />
-
-      <section className="auction-images-upload">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          onChange={(event) =>
-            void handleUpload(event)
-          }
-          disabled={
-            uploadMutation.isPending ||
-            images.length >= 8
-          }
-        />
-
-        <p>
-          {images.length} of 8 images
-          uploaded
-        </p>
-
-        {uploadMutation.isPending && (
-          <LoadingState message="Uploading images..." />
-        )}
       </section>
+    </AdminLayout>
+  );
+}
 
-      {imagesQuery.isPending ? (
-        <LoadingState message="Loading images..." />
-      ) : imagesQuery.isError &&
-        images.length === 0 ? (
-        <EmptyState
-          title="Images unavailable"
-          message="The auction images could not be loaded."
-        />
-      ) : images.length === 0 ? (
-        <EmptyState
-          title="No images uploaded"
-          message="Upload the first image for this auction."
-        />
-      ) : (
-        <section className="auction-images-grid">
-          {images.map((image) => {
-            const settingPrimary =
-              setPrimaryMutation.isPending &&
-              setPrimaryMutation.variables
-                ?.imageId === image.id;
+/* ========================================
+   Footer Icon
+   ======================================== */
 
-            const deleting =
-              deleteMutation.isPending &&
-              deleteMutation.variables
-                ?.imageId === image.id;
+function CheckIcon() {
+  return (
+    <CircleCheck
+      size={18}
+      strokeWidth={1.8}
+      aria-hidden="true"
+    />
+  );
+}
 
-            return (
-              <AuctionImageCard
-                key={image.id}
-                image={image}
-                busy={
-                  settingPrimary ||
-                  deleting
-                }
-                onSetPrimary={(
-                  selectedImageId,
-                ) =>
-                  void handleSetPrimary(
-                    selectedImageId,
-                  )
-                }
-                onDelete={(
-                  selectedImageId,
-                ) =>
-                  void handleDelete(
-                    selectedImageId,
-                  )
-                }
-              />
-            );
-          })}
-        </section>
-      )}
-    </main>
+/* ========================================
+   Image Loading Skeleton
+   ======================================== */
+
+function AuctionImageSkeleton() {
+  return (
+    <article className="auction-image-card">
+      <div className="auction-image-preview auction-images-shimmer" />
+
+      <div className="auction-image-details">
+        <div className="auction-images-skeleton-name auction-images-shimmer" />
+
+        <div className="auction-images-skeleton-size auction-images-shimmer" />
+      </div>
+
+      <div className="auction-image-actions">
+        <div className="auction-images-skeleton-button auction-images-shimmer" />
+
+        <div className="auction-images-skeleton-delete auction-images-shimmer" />
+      </div>
+    </article>
   );
 }
 

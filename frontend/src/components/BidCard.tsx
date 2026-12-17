@@ -1,5 +1,16 @@
 import { Link } from "react-router-dom";
 
+import {
+  Gavel,
+  ArrowUpRight,
+  Clock3,
+  CalendarDays,
+  TrendingUp,
+  TrendingDown,
+  CircleCheck,
+  CircleMinus,
+} from "lucide-react";
+
 import type {
   UserBidResponse,
 } from "../types/bid";
@@ -13,45 +24,87 @@ interface BidCardProps {
   bid: UserBidResponse;
 }
 
+const STATUS_LABELS = {
+  DRAFT: "Draft",
+  SCHEDULED: "Upcoming",
+  ACTIVE: "Live now",
+  ENDED: "Ended",
+  CANCELLED: "Cancelled",
+};
+
 function BidCard({
   bid,
 }: BidCardProps) {
-  return (
-    <article className="bid-card">
-      <div className="bid-card-heading">
-        <div>
-          <p className="bid-label">
-            {bid.auctionTitle}
-          </p>
+  const isActive =
+    bid.auctionStatus === "ACTIVE";
 
-          <h2>
-            {formatMoney(
-              bid.bidAmount,
-            )}
-          </h2>
-        </div>
+  const isEnded =
+    bid.auctionStatus === "ENDED";
+
+  const statusLabel = isActive
+    ? bid.leading
+      ? "Leading"
+      : "Outbid"
+    : STATUS_LABELS[bid.auctionStatus];
+
+  const statusClass = isActive
+    ? bid.leading
+      ? "bid-status-leading"
+      : "bid-status-outbid"
+    : "bid-status-neutral";
+
+  const StatusIcon = isActive
+    ? bid.leading
+      ? TrendingUp
+      : TrendingDown
+    : isEnded
+      ? CircleCheck
+      : CircleMinus;
+
+  return (
+    <article className="account-item-card bid-card">
+      <div className="account-card-top">
+        <span className="account-item-icon">
+          <Gavel
+            size={22}
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+        </span>
 
         <span
-          className={
-            bid.leading
-              ? "bid-status bid-status-leading"
-              : "bid-status bid-status-outbid"
-          }
+          className={`account-status ${statusClass}`}
         >
-          {bid.leading
-            ? "Leading"
-            : "Outbid"}
+          <StatusIcon
+            size={14}
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+
+          {statusLabel}
         </span>
       </div>
 
-      <dl className="bid-details">
+      <div className="account-card-title">
+        <span className="account-item-label">
+          Auction
+        </span>
+
+        <h2>
+          <Link
+            to={`/auctions/${bid.auctionId}`}
+          >
+            {bid.auctionTitle}
+          </Link>
+        </h2>
+      </div>
+
+      <dl className="account-price-grid">
         <div>
           <dt>Your bid</dt>
 
           <dd>
-            {formatMoney(
-              bid.bidAmount,
-            )}
+            {formatMoney(bid.bidAmount)}
           </dd>
         </div>
 
@@ -59,47 +112,80 @@ function BidCard({
           <dt>Current price</dt>
 
           <dd>
-            {formatMoney(
-              bid.currentPrice,
-            )}
-          </dd>
-        </div>
-
-        <div>
-          <dt>Auction status</dt>
-
-          <dd>
-            {bid.auctionStatus}
-          </dd>
-        </div>
-
-        <div>
-          <dt>Auction ends</dt>
-
-          <dd>
-            {formatDateTime(
-              bid.auctionEndTime,
-            )}
-          </dd>
-        </div>
-
-        <div>
-          <dt>Bid placed</dt>
-
-          <dd>
-            {formatDateTime(
-              bid.createdAt,
-            )}
+            {formatMoney(bid.currentPrice)}
           </dd>
         </div>
       </dl>
 
-      <Link
-        className="auction-details-link"
-        to={`/auctions/${bid.auctionId}`}
-      >
-        View auction
-      </Link>
+      <dl className="account-card-details">
+        <div>
+          <dt>Auction status</dt>
+
+          <dd
+            className={`account-auction-status account-auction-status-${bid.auctionStatus.toLowerCase()}`}
+          >
+            <span
+              className="account-status-dot"
+              aria-hidden="true"
+            />
+
+            {STATUS_LABELS[bid.auctionStatus]}
+          </dd>
+        </div>
+
+        <div>
+          <dt>
+            <Clock3
+              size={15}
+              aria-hidden="true"
+            />
+
+            {isEnded ? "Ended" : "Ends"}
+          </dt>
+
+          <dd>
+            <time dateTime={bid.auctionEndTime}>
+              {formatDateTime(
+                bid.auctionEndTime,
+              )}
+            </time>
+          </dd>
+        </div>
+
+        <div>
+          <dt>
+            <CalendarDays
+              size={15}
+              aria-hidden="true"
+            />
+
+            Bid placed
+          </dt>
+
+          <dd>
+            <time dateTime={bid.createdAt}>
+              {formatDateTime(
+                bid.createdAt,
+              )}
+            </time>
+          </dd>
+        </div>
+      </dl>
+
+      <div className="account-card-footer">
+        <Link
+          className="account-card-link"
+          to={`/auctions/${bid.auctionId}`}
+          aria-label={`View auction: ${bid.auctionTitle}`}
+        >
+          <span>View auction</span>
+
+          <ArrowUpRight
+            size={18}
+            aria-hidden="true"
+          />
+        </Link>
+      </div>
     </article>
   );
 }

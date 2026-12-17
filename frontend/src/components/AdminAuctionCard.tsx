@@ -4,14 +4,25 @@ import {
 } from "react-router-dom";
 
 import {
+  Eye,
+  Gavel,
+  Images,
+  Pencil,
+  Trash2,
+  CircleX,
+  ImageOff,
+  CalendarDays,
+  Clock3,
+  LoaderCircle,
+} from "lucide-react";
+
+import {
   resolveAuctionImageUrl,
 } from "../api/auctionApi";
 
-import AuctionStatusBadge from
-  "./AuctionStatusBadge";
-
 import type {
   AuctionSummary,
+  AuctionStatus,
 } from "../types/auction";
 
 import {
@@ -25,13 +36,23 @@ interface AdminAuctionCardProps {
   cancellable: boolean;
   deleting: boolean;
   cancelling: boolean;
+
   onDelete: (
     auction: AuctionSummary,
   ) => void;
+
   onCancel: (
     auction: AuctionSummary,
   ) => void;
 }
+
+const STATUS_LABELS: Record<AuctionStatus, string> = {
+  DRAFT: "Draft",
+  SCHEDULED: "Scheduled",
+  ACTIVE: "Active",
+  ENDED: "Ended",
+  CANCELLED: "Cancelled",
+};
 
 function AdminAuctionCard({
   auction,
@@ -44,137 +65,267 @@ function AdminAuctionCard({
 }: AdminAuctionCardProps) {
   const navigate = useNavigate();
 
-  const busy =
-    deleting || cancelling;
+  const busy = deleting || cancelling;
+
+  const publicPath =
+    `/auctions/${auction.id}`;
+
+  const adminPath =
+    `/admin/auctions/${auction.id}`;
 
   return (
-    <article className="admin-auction-card">
+    <article
+      className="admin-auction-card"
+      aria-busy={busy}
+    >
+      {/* =================================
+          Auction Information
+          ================================= */}
+
       <div className="admin-auction-card-top">
-        <div className="admin-auction-thumbnail">
+        <Link
+          className="admin-auction-thumbnail"
+          to={publicPath}
+          aria-label={`View ${auction.title}`}
+        >
           {auction.primaryImageUrl ? (
             <img
               src={resolveAuctionImageUrl(
                 auction.primaryImageUrl,
               )}
-              alt={auction.title}
+              alt=""
+              loading="lazy"
+              decoding="async"
             />
           ) : (
-            <div className="admin-auction-thumbnail-placeholder">
-              No image
-            </div>
+            <span className="admin-auction-thumbnail-placeholder">
+              <ImageOff
+                size={26}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+            </span>
           )}
-        </div>
+        </Link>
 
         <div className="admin-auction-card-heading">
-          <div>
-            <AuctionStatusBadge
-              status={auction.status}
+          <span
+            className={`admin-auction-status admin-auction-status-${auction.status.toLowerCase()}`}
+          >
+            <span
+              className="admin-auction-status-dot"
+              aria-hidden="true"
             />
 
-            <h3>{auction.title}</h3>
-          </div>
+            {STATUS_LABELS[auction.status]}
+          </span>
 
-          <strong>
-            {formatMoney(
-              auction.currentPrice,
-            )}
-          </strong>
+          <h3>
+            <Link to={publicPath}>
+              {auction.title}
+            </Link>
+          </h3>
+
+          <div className="admin-auction-price">
+            <span>
+              {auction.status === "DRAFT" ||
+              auction.status === "SCHEDULED"
+                ? "Starting price"
+                : auction.status === "ENDED"
+                  ? "Final price"
+                  : "Current price"}
+            </span>
+
+            <strong>
+              {formatMoney(
+                auction.currentPrice,
+              )}
+            </strong>
+          </div>
         </div>
       </div>
 
+      {/* =================================
+          Auction Schedule
+          ================================= */}
+
       <dl className="admin-auction-details">
         <div>
-          <dt>Starts</dt>
+          <dt>
+            <CalendarDays
+              size={16}
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+
+            Starts
+          </dt>
 
           <dd>
-            {formatDateTime(
-              auction.startTime,
-            )}
+            <time dateTime={auction.startTime}>
+              {formatDateTime(
+                auction.startTime,
+              )}
+            </time>
           </dd>
         </div>
 
         <div>
-          <dt>Ends</dt>
+          <dt>
+            <Clock3
+              size={16}
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+
+            Ends
+          </dt>
 
           <dd>
-            {formatDateTime(
-              auction.endTime,
-            )}
+            <time dateTime={auction.endTime}>
+              {formatDateTime(
+                auction.endTime,
+              )}
+            </time>
           </dd>
         </div>
       </dl>
 
+      {/* =================================
+          Management Actions
+          ================================= */}
+
       <div className="admin-card-actions">
         <Link
-          className="view-link"
-          to={`/auctions/${auction.id}`}
+          className="admin-card-action"
+          to={publicPath}
+          aria-label={`View ${auction.title}`}
         >
-          View
+          <Eye
+            size={16}
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+
+          <span>View</span>
         </Link>
 
         <Link
-          className="view-link"
-          to={`/admin/auctions/${auction.id}/bids`}
+          className="admin-card-action"
+          to={`${adminPath}/bids`}
+          aria-label={`View bids for ${auction.title}`}
         >
-          View Bids
+          <Gavel
+            size={16}
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+
+          <span>Bids</span>
         </Link>
 
         <button
+          className="admin-card-action"
           type="button"
-          onClick={() =>
-            navigate(
-              `/admin/auctions/${auction.id}/images`,
-            )
-          }
           disabled={busy}
+          onClick={() =>
+            navigate(`${adminPath}/images`)
+          }
         >
-          Manage Images
+          <Images
+            size={16}
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+
+          <span>Images</span>
         </button>
 
         {editable && (
-          <>
-            <button
-              type="button"
-              onClick={() =>
-                navigate(
-                  `/admin/auctions/${auction.id}/edit`,
-                )
-              }
-              disabled={busy}
-            >
-              Edit
-            </button>
-
-            <button
-              className="danger-button"
-              type="button"
-              onClick={() =>
-                onDelete(auction)
-              }
-              disabled={busy}
-            >
-              {deleting
-                ? "Deleting..."
-                : "Delete"}
-            </button>
-          </>
-        )}
-
-        {cancellable && (
           <button
-            className="cancel-button"
+            className="admin-card-action admin-card-action-edit"
             type="button"
-            onClick={() =>
-              onCancel(auction)
-            }
             disabled={busy}
+            onClick={() =>
+              navigate(`${adminPath}/edit`)
+            }
           >
-            {cancelling
-              ? "Cancelling..."
-              : "Cancel Auction"}
+            <Pencil
+              size={16}
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+
+            <span>Edit</span>
           </button>
         )}
       </div>
+
+      {/* =================================
+          Destructive Actions
+          ================================= */}
+
+      {(editable || cancellable) && (
+        <div className="admin-card-danger-actions">
+          {cancellable && (
+            <button
+              className="admin-card-action admin-card-action-danger"
+              type="button"
+              disabled={busy}
+              onClick={() => onCancel(auction)}
+            >
+              {cancelling ? (
+                <LoaderCircle
+                  className="admin-auctions-spinner"
+                  size={16}
+                  aria-hidden="true"
+                />
+              ) : (
+                <CircleX
+                  size={16}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              )}
+
+              <span>
+                {cancelling
+                  ? "Cancelling..."
+                  : "Cancel auction"}
+              </span>
+            </button>
+          )}
+
+          {editable && (
+            <button
+              className="admin-card-action admin-card-action-danger"
+              type="button"
+              disabled={busy}
+              onClick={() => onDelete(auction)}
+            >
+              {deleting ? (
+                <LoaderCircle
+                  className="admin-auctions-spinner"
+                  size={16}
+                  aria-hidden="true"
+                />
+              ) : (
+                <Trash2
+                  size={16}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              )}
+
+              <span>
+                {deleting
+                  ? "Deleting..."
+                  : "Delete"}
+              </span>
+            </button>
+          )}
+        </div>
+      )}
     </article>
   );
 }

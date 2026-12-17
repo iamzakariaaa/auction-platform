@@ -1,199 +1,1511 @@
+
+/* ========================================
+   Image Management Page
+   ======================================== */
+
 .auction-images-page {
-  margin: 0 auto;
-  padding: 20px;
-  display: grid;
-  gap: 1.5rem;
+  width: min(1200px, 100%);
+
+  min-width: 0;
+
+  margin-inline: auto;
+  padding-bottom: 32px;
 }
 
+/* ========================================
+   Back Navigation
+   ======================================== */
+
+.auction-images-back {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 8px;
+
+  margin-bottom: 26px;
+
+  color: var(--color-muted, #64748b);
+
+  font-size: 0.85rem;
+  font-weight: 650;
+
+  text-decoration: none;
+
+  transition: color 150ms ease;
+}
+
+.auction-images-back:hover {
+  color: var(--color-primary, #4f46e5);
+}
+
+.auction-images-back > svg {
+  transition: transform 150ms ease;
+}
+
+.auction-images-back:hover > svg {
+  transform: translateX(-3px);
+}
+
+/* ========================================
+   Page Header
+   ======================================== */
+
+.auction-images-page
 .auction-images-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 1.5rem;
+
+  gap: 24px;
+
+  margin-bottom: 30px;
+}
+
+.auction-images-eyebrow {
+  margin: 0 0 10px;
+
+  color: var(--color-primary, #4f46e5);
+
+  font-size: 0.72rem;
+  font-weight: 800;
+
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .auction-images-header h1 {
-  margin: 0.25rem 0 0.5rem;
-  font-size: 2rem;
+  margin: 0 0 12px;
+
+  color: var(--color-text, #18181b);
+
+  font-size: clamp(2rem, 3vw, 3rem);
+  font-weight: 800;
+
+  line-height: 1.15;
+  letter-spacing: -0.06em;
 }
 
-.auction-images-header p {
+.auction-images-description {
   margin: 0;
-  color: #64748b;
-}
 
-.auction-images-header .eyebrow {
-  margin: 0;
-  color: #2563eb;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--color-muted, #64748b);
+
+  font-size: 0.9rem;
+
+  line-height: 1.8;
 }
 
 .auction-images-header-actions {
   display: flex;
+  align-items: center;
+
   flex-wrap: wrap;
-  gap: 0.75rem;
+
+  gap: 10px;
 }
 
-.secondary-button,
-.auction-image-actions button {
+/* ========================================
+   Buttons
+   ======================================== */
+
+.auction-images-primary-button,
+.auction-images-secondary-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
-  padding: 0.7rem 1rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #0f172a;
+
+  gap: 9px;
+
+  min-height: 44px;
+
+  padding: 11px 18px;
+
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 10px);
+
   font: inherit;
-  font-weight: 600;
+  font-size: 0.85rem;
+  font-weight: 700;
+
   text-decoration: none;
+  white-space: nowrap;
+
   cursor: pointer;
+
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
-.secondary-button:hover,
-.auction-image-actions button:hover {
-  background: #f8fafc;
+.auction-images-primary-button {
+  color: #ffffff;
+
+  background: var(
+    --color-primary,
+    #4f46e5
+  );
 }
 
+.auction-images-primary-button:hover:not(:disabled) {
+  color: #ffffff;
+
+  background: var(
+    --color-primary-hover,
+    #4338ca
+  );
+
+  box-shadow:
+    0 4px 14px rgb(79 70 229 / 20%);
+}
+
+.auction-images-secondary-button {
+  color: var(
+    --color-text-secondary,
+    #475569
+  );
+
+  background: var(
+    --color-surface,
+    #ffffff
+  );
+
+  border-color: var(
+    --color-border,
+    #e2e8f0
+  );
+}
+
+.auction-images-secondary-button:hover:not(:disabled) {
+  color: var(--color-primary, #4f46e5);
+
+  background: var(
+    --color-primary-light,
+    #eef2ff
+  );
+
+  border-color: #c7d2fe;
+}
+
+.auction-images-primary-button:disabled,
+.auction-images-secondary-button:disabled {
+  cursor: not-allowed;
+
+  opacity: 0.55;
+}
+
+.auction-images-primary-button > svg,
+.auction-images-secondary-button > svg {
+  flex-shrink: 0;
+}
+
+/* ========================================
+   Feedback Messages
+   ======================================== */
+
+.auction-images-feedback {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 11px;
+
+  margin-bottom: 22px;
+  padding: 15px 17px;
+
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 10px);
+}
+
+.auction-images-feedback > svg {
+  flex-shrink: 0;
+
+  margin-top: 2px;
+}
+
+.auction-images-feedback > p {
+  min-width: 0;
+
+  margin: 0;
+
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  line-height: 1.75;
+
+  overflow-wrap: anywhere;
+}
+
+.auction-images-feedback-error {
+  color: #b91c1c;
+
+  background: #fef2f2;
+
+  border-color: #fecaca;
+}
+
+.auction-images-feedback-success {
+  color: #166534;
+
+  background: #f0fdf4;
+
+  border-color: #bbf7d0;
+}
+
+/* ========================================
+   Image Library Panel
+   ======================================== */
+
+.auction-images-library {
+  min-width: 0;
+
+  margin-bottom: 34px;
+  padding: 26px;
+
+  background: var(
+    --color-surface,
+    #ffffff
+  );
+
+  border: 1px solid var(
+    --color-border,
+    #e2e8f0
+  );
+
+  border-radius: var(--radius-lg, 16px);
+
+  box-shadow: var(
+    --shadow-xs,
+    0 2px 5px rgb(15 23 42 / 3%)
+  );
+}
+
+/* ========================================
+   Image Library Header
+   ======================================== */
+
+.auction-images-library-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 18px;
+
+  margin-bottom: 26px;
+  padding-bottom: 22px;
+
+  border-bottom: 1px solid var(
+    --color-border,
+    #e2e8f0
+  );
+}
+
+.auction-images-library-heading {
+  display: flex;
+  align-items: center;
+
+  gap: 14px;
+
+  min-width: 0;
+}
+
+.auction-images-library-icon {
+  display: grid;
+  place-items: center;
+
+  flex-shrink: 0;
+
+  width: 48px;
+  height: 48px;
+
+  color: var(--color-primary, #4f46e5);
+
+  background: var(
+    --color-primary-light,
+    #eef2ff
+  );
+
+  border-radius: var(--radius-md, 12px);
+}
+
+.auction-images-library-heading h2 {
+  margin: 0 0 6px;
+
+  color: var(--color-text, #18181b);
+
+  font-size: 1.2rem;
+  font-weight: 750;
+
+  letter-spacing: -0.035em;
+}
+
+.auction-images-library-heading p {
+  margin: 0;
+
+  color: var(--color-muted, #64748b);
+
+  font-size: 0.825rem;
+  line-height: 1.7;
+}
+
+.auction-images-count {
+  flex-shrink: 0;
+
+  padding: 7px 12px;
+
+  color: var(
+    --color-text-secondary,
+    #475569
+  );
+
+  background: var(
+    --color-surface-secondary,
+    #f1f5f9
+  );
+
+  border-radius: 999px;
+
+  font-size: 0.75rem;
+  font-weight: 700;
+
+  font-variant-numeric: tabular-nums;
+
+  white-space: nowrap;
+}
+
+/* ========================================
+   Image Capacity
+   ======================================== */
+
+.auction-images-capacity {
+  display: flex;
+  flex-direction: column;
+
+  gap: 10px;
+
+  margin-bottom: 24px;
+}
+
+.auction-images-capacity-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  color: var(--color-muted, #64748b);
+
+  font-size: 0.8rem;
+  font-weight: 550;
+}
+
+.auction-images-capacity-label > strong {
+  color: var(
+    --color-text-secondary,
+    #475569
+  );
+
+  font-size: 0.8rem;
+  font-weight: 700;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.auction-images-capacity-track {
+  width: 100%;
+  height: 8px;
+
+  overflow: hidden;
+
+  background: var(
+    --color-surface-secondary,
+    #e2e8f0
+  );
+
+  border-radius: 999px;
+}
+
+.auction-images-capacity-fill {
+  height: 100%;
+
+  background: var(
+    --color-primary,
+    #4f46e5
+  );
+
+  border-radius: 999px;
+
+  transition: width 300ms ease;
+}
+
+.auction-images-capacity-full {
+  background: #16a34a;
+}
+
+/* ========================================
+   Upload Area
+   ======================================== */
+
+.auction-images-page
 .auction-images-upload {
-  padding: 1.5rem;
-  border: 1px dashed #94a3b8;
-  border-radius: 16px;
-  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 20px;
+
+  min-height: 300px;
+
+  padding: 36px 24px;
+
+  background: var(
+    --color-surface-hover,
+    #f8fafc
+  );
+
+  border: 1px dashed var(
+    --color-border-strong,
+    #cbd5e1
+  );
+
+  border-radius: var(--radius-md, 12px);
+
+  text-align: center;
+}
+
+.auction-images-upload-icon {
+  display: grid;
+  place-items: center;
+
+  width: 70px;
+  height: 70px;
+
+  color: var(--color-primary, #4f46e5);
+
+  background: var(
+    --color-primary-light,
+    #eef2ff
+  );
+
+  border: 1px solid #e0e7ff;
+  border-radius: 22px;
+}
+
+.auction-images-upload-content {
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+
+  max-width: 440px;
+}
+
+.auction-images-upload-content h3 {
+  margin: 0;
+
+  color: var(--color-text, #18181b);
+
+  font-size: 1.15rem;
+  font-weight: 750;
+
+  letter-spacing: -0.035em;
+}
+
+.auction-images-upload-content p {
+  margin: 0;
+
+  color: var(--color-muted, #64748b);
+
+  font-size: 0.85rem;
+
+  line-height: 1.75;
+}
+
+.auction-images-upload-formats {
+  color: var(--color-muted, #64748b);
+
+  font-size: 0.75rem;
+  font-weight: 500;
+
+  line-height: 1.65;
 }
 
 .auction-images-upload input[type="file"] {
-  display: block;
-  width: 100%;
-  margin-bottom: 0.75rem;
+  display: none;
 }
 
-.auction-images-upload p {
-  margin: 0.25rem 0 0;
-  color: #64748b;
+.auction-images-upload
+.auction-images-primary-button {
+  min-width: 170px;
 }
 
+.auction-images-remaining {
+  margin: -7px 0 0;
+
+  color: var(--color-muted, #64748b);
+
+  font-size: 0.75rem;
+
+  line-height: 1.65;
+}
+
+/* ========================================
+   Image Collection
+   ======================================== */
+
+.auction-images-collection {
+  min-width: 0;
+}
+
+.auction-images-results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 18px;
+
+  margin-bottom: 22px;
+}
+
+.auction-images-results-header h2 {
+  margin: 0 0 6px;
+
+  color: var(--color-text, #18181b);
+
+  font-size: 1.35rem;
+  font-weight: 750;
+
+  letter-spacing: -0.035em;
+}
+
+.auction-images-results-header p {
+  margin: 0;
+
+  color: var(--color-muted, #64748b);
+
+  font-size: 0.825rem;
+
+  line-height: 1.7;
+}
+
+/* ========================================
+   Refresh Button
+   ======================================== */
+
+.auction-images-refresh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  gap: 8px;
+
+  min-height: 38px;
+
+  padding: 8px 12px;
+
+  color: var(
+    --color-text-secondary,
+    #475569
+  );
+
+  background: var(
+    --color-surface,
+    #ffffff
+  );
+
+  border: 1px solid var(
+    --color-border,
+    #e2e8f0
+  );
+
+  border-radius: var(--radius-sm, 10px);
+
+  font-size: 0.8rem;
+  font-weight: 650;
+
+  cursor: pointer;
+
+  transition:
+    color 150ms ease,
+    background 150ms ease;
+}
+
+.auction-images-refresh-button:hover:not(:disabled) {
+  color: var(--color-primary, #4f46e5);
+
+  background: var(
+    --color-primary-light,
+    #eef2ff
+  );
+}
+
+.auction-images-refresh-button:disabled {
+  cursor: not-allowed;
+
+  opacity: 0.55;
+}
+
+/* ========================================
+   Image Grid
+   ======================================== */
+
+.auction-images-page
 .auction-images-grid {
   display: grid;
+
   grid-template-columns:
-    repeat(auto-fill, minmax(250px, 1fr));
-  gap: 1.25rem;
+    repeat(3, minmax(0, 1fr));
+
+  align-items: stretch;
+
+  gap: 20px;
+
+  min-width: 0;
 }
 
+/* ========================================
+   Image Cards
+   ======================================== */
+
+.auction-images-page
 .auction-image-card {
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+
   overflow: hidden;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 8px 24px rgb(15 23 42 / 6%);
+
+  background: var(
+    --color-surface,
+    #ffffff
+  );
+
+  border: 1px solid var(
+    --color-border,
+    #e2e8f0
+  );
+
+  border-radius: var(--radius-lg, 16px);
+
+  box-shadow: var(
+    --shadow-xs,
+    0 2px 5px rgb(15 23 42 / 3%)
+  );
+
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
 }
 
+@media (hover: hover) {
+  .auction-images-page
+  .auction-image-card:hover {
+    border-color: #c7d2fe;
+
+    box-shadow:
+      0 6px 20px rgb(15 23 42 / 6%);
+  }
+}
+
+.auction-images-page
+.auction-image-card-primary {
+  border-color: #a5b4fc;
+
+  box-shadow:
+    0 0 0 1px rgb(99 102 241 / 8%);
+}
+
+/* ========================================
+   Image Preview
+   ======================================== */
+
+.auction-images-page
 .auction-image-preview {
   position: relative;
+
+  display: grid;
+  place-items: center;
+
+  width: 100%;
+
   aspect-ratio: 4 / 3;
+
   overflow: hidden;
-  background: #e2e8f0;
+
+  background: var(
+    --color-surface-secondary,
+    #f1f5f9
+  );
+
+  border-bottom: 1px solid var(
+    --color-border,
+    #e2e8f0
+  );
 }
 
-.auction-image-preview img {
+.auction-images-page
+.auction-image-preview > img {
   display: block;
+
   width: 100%;
   height: 100%;
-  object-fit: cover;
+
+  object-fit: contain;
 }
 
+/* ========================================
+   Primary Image Badge
+   ======================================== */
+
+.auction-images-page
 .primary-image-badge {
   position: absolute;
-  top: 0.75rem;
-  left: 0.75rem;
-  padding: 0.4rem 0.7rem;
+
+  top: 12px;
+  left: 12px;
+
+  display: inline-flex;
+  align-items: center;
+
+  gap: 6px;
+
+  padding: 7px 10px;
+
+  color: #4338ca;
+
+  background: rgb(238 242 255 / 96%);
+
+  border: 1px solid #c7d2fe;
   border-radius: 999px;
-  background: #16a34a;
-  color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+
+  font-size: 0.7rem;
+  font-weight: 750;
+
+  box-shadow:
+    0 2px 8px rgb(15 23 42 / 8%);
 }
 
+/* ========================================
+   Image File Information
+   ======================================== */
+
+.auction-images-page
 .auction-image-details {
-  display: grid;
-  gap: 0.3rem;
-  padding: 1rem 1rem 0;
+  display: flex;
+  flex-direction: column;
+
+  gap: 7px;
+
+  min-width: 0;
+
+  padding: 18px 18px 16px;
 }
 
-.auction-image-details strong {
+.auction-images-page
+.auction-image-details > strong {
+  display: block;
+
   overflow: hidden;
-  color: #0f172a;
+
+  color: var(--color-text, #18181b);
+
+  font-size: 0.875rem;
+  font-weight: 700;
+
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.auction-image-details span {
-  color: #64748b;
-  font-size: 0.9rem;
+.auction-images-page
+.auction-image-details > span {
+  color: var(--color-muted, #64748b);
+
+  font-size: 0.75rem;
+  font-weight: 500;
+
+  font-variant-numeric: tabular-nums;
 }
 
+/* ========================================
+   Image Card Footer
+   ======================================== */
+
+.auction-images-page
 .auction-image-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 1rem;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  margin-top: auto;
+  padding: 14px 18px;
+
+  border-top: 1px solid var(
+    --color-border,
+    #e2e8f0
+  );
 }
 
-.auction-image-actions .danger-button {
-  border-color: #fecaca;
-  background: #fff1f2;
+.auction-images-page
+.auction-image-primary-button,
+.auction-images-page
+.auction-image-delete-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 7px;
+
+  min-height: 38px;
+
+  padding: 8px 12px;
+
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 10px);
+
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+
+  white-space: nowrap;
+
+  cursor: pointer;
+
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+/* ========================================
+   Set Primary Button
+   ======================================== */
+
+.auction-images-page
+.auction-image-primary-button {
+  color: var(--color-primary, #4f46e5);
+
+  background: var(
+    --color-primary-light,
+    #eef2ff
+  );
+
+  border-color: #e0e7ff;
+}
+
+.auction-images-page
+.auction-image-primary-button:hover:not(:disabled) {
+  color: #ffffff;
+
+  background: var(
+    --color-primary,
+    #4f46e5
+  );
+}
+
+/* ========================================
+   Delete Image Button
+   ======================================== */
+
+.auction-images-page
+.auction-image-delete-button {
+  flex-shrink: 0;
+
+  width: 38px;
+  height: 38px;
+
+  padding: 0;
+
   color: #b91c1c;
+
+  background: #fef2f2;
+
+  border-color: #fecaca;
 }
 
-.auction-image-actions .danger-button:hover {
-  background: #ffe4e6;
+.auction-images-page
+.auction-image-delete-button:hover:not(:disabled) {
+  color: #991b1b;
+
+  background: #fee2e2;
+
+  border-color: #fca5a5;
 }
 
+.auction-images-page
 .auction-image-actions button:disabled {
-  opacity: 0.55;
   cursor: not-allowed;
+
+  opacity: 0.5;
 }
 
-.auction-images-empty {
-  padding: 3rem 1.5rem;
-  border: 1px dashed #cbd5e1;
-  border-radius: 16px;
-  background: #f8fafc;
+/* ========================================
+   Primary Image Label
+   ======================================== */
+
+.auction-image-primary-label {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 6px;
+
+  color: var(--color-primary, #4f46e5);
+
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ========================================
+   Empty and Error States
+   ======================================== */
+
+.auction-images-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 13px;
+
+  min-height: 300px;
+
+  padding: 36px 24px;
+
+  background: var(
+    --color-surface,
+    #ffffff
+  );
+
+  border: 1px dashed var(
+    --color-border-strong,
+    #cbd5e1
+  );
+
+  border-radius: var(--radius-lg, 16px);
+
   text-align: center;
 }
 
-.auction-images-empty h2 {
-  margin-top: 0;
+.auction-images-state-icon {
+  display: grid;
+  place-items: center;
+
+  width: 72px;
+  height: 72px;
+
+  margin-bottom: 6px;
+
+  color: var(--color-primary, #4f46e5);
+
+  background: var(
+    --color-primary-light,
+    #eef2ff
+  );
+
+  border-radius: 22px;
 }
 
-.error-message {
-  padding: 1rem;
-  border: 1px solid #fecaca;
-  border-radius: 12px;
-  background: #fff1f2;
+.auction-images-state-icon-error {
   color: #b91c1c;
+
+  background: #fef2f2;
 }
 
-@media (max-width: 760px) {
-  .auction-images-page {
-    width: min(100% - 1rem, 1200px);
-    padding-top: 1rem;
+.auction-images-state h1,
+.auction-images-state h3 {
+  margin: 0;
+
+  color: var(--color-text, #18181b);
+
+  font-size: 1.3rem;
+  font-weight: 750;
+
+  letter-spacing: -0.035em;
+}
+
+.auction-images-state > p {
+  max-width: 380px;
+
+  margin: 0;
+
+  color: var(--color-muted, #64748b);
+
+  font-size: 0.85rem;
+
+  line-height: 1.8;
+
+  overflow-wrap: anywhere;
+}
+
+.auction-images-state
+.auction-images-secondary-button,
+.auction-images-state
+.auction-images-primary-button {
+  margin-top: 10px;
+}
+
+/* ========================================
+   Information Note
+   ======================================== */
+
+.auction-images-note {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 12px;
+
+  margin-top: 26px;
+  padding: 18px;
+
+  color: var(
+    --color-text-secondary,
+    #475569
+  );
+
+  background: var(
+    --color-surface-hover,
+    #f8fafc
+  );
+
+  border: 1px solid var(
+    --color-border,
+    #e2e8f0
+  );
+
+  border-radius: var(--radius-md, 12px);
+}
+
+.auction-images-note > svg {
+  flex-shrink: 0;
+
+  margin-top: 2px;
+
+  color: var(--color-primary, #4f46e5);
+}
+
+.auction-images-note strong {
+  display: block;
+
+  margin-bottom: 6px;
+
+  color: var(--color-text, #18181b);
+
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.auction-images-note p {
+  margin: 0;
+
+  color: var(--color-muted, #64748b);
+
+  font-size: 0.8rem;
+
+  line-height: 1.75;
+}
+
+/* ========================================
+   Footer Navigation
+   ======================================== */
+
+.auction-images-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  margin-top: 28px;
+  padding-top: 22px;
+
+  border-top: 1px solid var(
+    --color-border,
+    #e2e8f0
+  );
+}
+
+/* ========================================
+   Loading Skeleton
+   ======================================== */
+
+.auction-images-skeleton-name {
+  width: 80%;
+  height: 16px;
+
+  border-radius: 5px;
+}
+
+.auction-images-skeleton-size {
+  width: 35%;
+  height: 12px;
+
+  border-radius: 5px;
+}
+
+.auction-images-skeleton-button {
+  width: 110px;
+  height: 38px;
+
+  border-radius: var(--radius-sm, 10px);
+}
+
+.auction-images-skeleton-delete {
+  width: 38px;
+  height: 38px;
+
+  border-radius: var(--radius-sm, 10px);
+}
+
+.auction-images-shimmer {
+  background: linear-gradient(
+    90deg,
+    #eef0f4 25%,
+    #f8fafc 50%,
+    #eef0f4 75%
+  );
+
+  background-size: 200% 100%;
+
+  animation:
+    auction-images-shimmer-animation
+    1.5s ease-in-out infinite;
+}
+
+@keyframes auction-images-shimmer-animation {
+  from {
+    background-position: 200% 0;
   }
 
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ========================================
+   Loading Spinner
+   ======================================== */
+
+.auction-images-spinner {
+  animation:
+    auction-images-spin
+    800ms linear infinite;
+}
+
+@keyframes auction-images-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ========================================
+   Small Desktop
+   ======================================== */
+
+@media (max-width: 1200px) {
+  .auction-images-page
   .auction-images-header {
+    align-items: flex-start;
     flex-direction: column;
+
+    gap: 20px;
+  }
+
+  .auction-images-page
+  .auction-images-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .auction-images-library {
+    padding: 22px;
+  }
+}
+
+/* ========================================
+   Tablet
+   ======================================== */
+
+@media (max-width: 760px) {
+  .auction-images-page
+  .auction-images-grid {
+    gap: 16px;
+  }
+
+  .auction-images-library {
+    padding: 20px;
+  }
+
+  .auction-images-page
+  .auction-images-upload {
+    padding: 30px 20px;
+  }
+
+  .auction-images-page
+  .auction-image-details {
+    padding: 15px;
+  }
+
+  .auction-images-page
+  .auction-image-actions {
+    padding: 12px 15px;
+  }
+}
+
+/* ========================================
+   Mobile
+   ======================================== */
+
+@media (max-width: 580px) {
+  .auction-images-back {
+    margin-bottom: 20px;
+  }
+
+  .auction-images-header h1 {
+    font-size: 2.2rem;
+  }
+
+  .auction-images-description {
+    font-size: 0.85rem;
   }
 
   .auction-images-header-actions {
+    display: grid;
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
     width: 100%;
   }
 
-  .secondary-button {
-    flex: 1;
+  .auction-images-primary-button,
+  .auction-images-secondary-button {
+    padding-inline: 12px;
+
+    font-size: 0.8rem;
+  }
+
+  .auction-images-library {
+    margin-bottom: 28px;
+    padding: 18px;
+  }
+
+  .auction-images-library-header {
+    align-items: flex-start;
+    flex-direction: column;
+
+    gap: 12px;
+
+    margin-bottom: 20px;
+    padding-bottom: 18px;
+  }
+
+  .auction-images-library-icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .auction-images-library-icon > svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .auction-images-library-heading h2 {
+    font-size: 1.1rem;
+  }
+
+  .auction-images-library-heading p {
+    font-size: 0.75rem;
+  }
+
+  .auction-images-page
+  .auction-images-upload {
+    gap: 17px;
+
+    min-height: 280px;
+
+    padding: 26px 16px;
+  }
+
+  .auction-images-upload-icon {
+    width: 58px;
+    height: 58px;
+
+    border-radius: 18px;
+  }
+
+  .auction-images-upload-icon > svg {
+    width: 29px;
+    height: 29px;
+  }
+
+  .auction-images-upload-content h3 {
+    font-size: 1rem;
+  }
+
+  .auction-images-upload-content p {
+    font-size: 0.8rem;
+  }
+
+  .auction-images-upload-formats {
+    font-size: 0.7rem;
+  }
+
+  .auction-images-results-header h2 {
+    font-size: 1.2rem;
+  }
+
+  .auction-images-results-header p {
+    font-size: 0.75rem;
+  }
+
+  .auction-images-refresh-button {
+    padding: 8px 10px;
+
+    font-size: 0.72rem;
+  }
+
+  .auction-images-page
+  .auction-images-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+  }
+
+  .auction-images-page
+  .auction-image-details {
+    padding: 12px;
+  }
+
+  .auction-images-page
+  .auction-image-details > strong {
+    font-size: 0.78rem;
+  }
+
+  .auction-images-page
+  .auction-image-actions {
+    gap: 6px;
+
+    padding: 10px;
+  }
+
+  .auction-images-page
+  .auction-image-primary-button {
+    gap: 4px;
+
+    min-height: 34px;
+
+    padding: 7px;
+
+    font-size: 0.65rem;
+  }
+
+  .auction-images-page
+  .auction-image-primary-button > svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .auction-images-page
+  .auction-image-delete-button {
+    width: 34px;
+    height: 34px;
+
+    min-height: 34px;
+  }
+
+  .auction-images-page
+  .auction-image-delete-button > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .auction-images-page
+  .primary-image-badge {
+    top: 8px;
+    left: 8px;
+
+    gap: 4px;
+
+    padding: 5px 7px;
+
+    font-size: 0.6rem;
+  }
+
+  .auction-image-primary-label {
+    font-size: 0.65rem;
+  }
+
+  .auction-images-note {
+    padding: 15px;
+  }
+
+  .auction-images-footer {
+    display: grid;
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 10px;
+  }
+}
+
+/* ========================================
+   Narrow Mobile
+   ======================================== */
+
+@media (max-width: 420px) {
+  .auction-images-page
+  .auction-images-grid {
+    grid-template-columns:
+      minmax(0, 1fr);
+  }
+
+  .auction-images-page
+  .auction-image-actions {
+    padding: 14px;
+  }
+
+  .auction-images-page
+  .auction-image-primary-button {
+    padding: 8px 12px;
+
+    font-size: 0.75rem;
+  }
+
+  .auction-images-page
+  .auction-image-details > strong {
+    font-size: 0.85rem;
+  }
+
+  .auction-images-header-actions,
+  .auction-images-footer {
+    grid-template-columns:
+      minmax(0, 1fr);
+  }
+
+  .auction-images-library {
+    padding: 15px;
+  }
+}
+
+/* ========================================
+   Reduced Motion
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .auction-images-page *,
+  .auction-images-page *::before,
+  .auction-images-page *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

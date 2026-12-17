@@ -1,187 +1,257 @@
-.won-auctions-page {
-  padding: 32px 0 48px;
-}
 
-.won-auctions-header {
+/* ========================================
+   Won Auctions Overview
+   ======================================== */
+
+.won-overview {
+  position: relative;
+  isolation: isolate;
+
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  align-items: center;
+
   gap: 24px;
-  margin-bottom: 28px;
+
+  min-height: 155px;
+
+  margin-bottom: 36px;
+  padding: 28px;
+
+  overflow: hidden;
+
+  background: #ffffff;
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+
+  box-shadow: var(--shadow-xs);
 }
 
-.won-auctions-header h1 {
-  margin: 4px 0 8px;
-  color: #111827;
-  font-size: 2rem;
-}
+/* ========================================
+   Overview Icon
+   ======================================== */
 
-.won-auctions-header p {
-  margin: 0;
-  color: #64748b;
-}
-
-.won-auctions-eyebrow {
-  color: #2563eb !important;
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.won-auctions-grid {
+.won-overview-icon {
   display: grid;
-  grid-template-columns:
-    repeat(auto-fit, minmax(290px, 1fr));
-  gap: 20px;
+  place-items: center;
+
+  flex-shrink: 0;
+
+  width: 76px;
+  height: 76px;
+
+  color: #15803d;
+  background: #f0fdf4;
+
+  border: 1px solid #bbf7d0;
+  border-radius: 22px;
 }
+
+/* ========================================
+   Overview Information
+   ======================================== */
+
+.won-overview-content {
+  position: relative;
+  z-index: 1;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 6px;
+}
+
+.won-overview-content > span {
+  color: var(--color-muted);
+
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.won-overview-content > strong {
+  color: var(--color-text);
+
+  font-size: 2.6rem;
+  font-weight: 800;
+
+  line-height: 1.2;
+  letter-spacing: -0.06em;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.won-overview-content > p {
+  margin: 0;
+
+  color: var(--color-muted);
+
+  font-size: 0.8rem;
+}
+
+/* ========================================
+   Decorative Trophy
+   ======================================== */
+
+.won-overview-decoration {
+  position: absolute;
+
+  top: 50%;
+  right: 30px;
+
+  z-index: -1;
+
+  color: #dcfce7;
+
+  opacity: 0.85;
+
+  transform:
+    translateY(-45%)
+    rotate(-15deg);
+
+  pointer-events: none;
+}
+
+/* ========================================
+   Won Auction Card
+   ======================================== */
 
 .won-auction-card {
-  padding: 22px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow:
-    0 4px 14px rgb(15 23 42 / 5%);
+  position: relative;
+
+  border-top: 3px solid #86efac;
 }
 
-.won-auction-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid #e2e8f0;
+@media (hover: hover) {
+  .won-auction-card:hover {
+    border-color: #86efac;
+  }
 }
 
-.won-auction-heading h2 {
-  margin: 0;
-  color: #111827;
-  font-size: 1.25rem;
+/* ========================================
+   Trophy Icon
+   ======================================== */
+
+.won-item-icon {
+  color: #15803d;
+  background: #f0fdf4;
 }
 
-.won-auction-label {
-  margin: 0 0 6px;
-  color: #64748b;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
+/* ========================================
+   Won Status
+   ======================================== */
 
 .won-badge {
-  padding: 5px 10px;
   color: #166534;
-  background: #dcfce7;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 700;
+
+  background: #f0fdf4;
+
+  border-color: #bbf7d0;
 }
 
-.won-auction-details {
-  display: grid;
-  gap: 14px;
-  margin: 18px 0;
-}
+/* ========================================
+   Winning Price
+   ======================================== */
 
-.won-auction-details div {
+.won-price-panel {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
+  flex-direction: column;
+
+  gap: 6px;
+
+  padding: 18px;
+
+  background: #f0fdf4;
+
+  border: 1px solid #dcfce7;
+  border-radius: var(--radius-md);
 }
 
-.won-auction-details dt {
-  color: #64748b;
-}
+.won-price-panel > span {
+  color: #166534;
 
-.won-auction-details dd {
-  margin: 0;
-  color: #1e293b;
-  font-weight: 600;
-  text-align: right;
-}
-
-.won-auction-link {
-  color: #2563eb;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.won-auction-link:hover {
-  text-decoration: underline;
-}
-
-.won-auctions-empty,
-.won-auctions-error {
-  padding: 42px 24px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  text-align: center;
-}
-
-.won-auctions-empty h2,
-.won-auctions-error h1 {
-  margin-top: 0;
-}
-
-.won-auctions-empty p {
-  margin: 0 0 22px;
-  color: #64748b;
-}
-
-.browse-auctions-link,
-.won-auctions-primary-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 16px;
-  color: #ffffff;
-  background: #2563eb;
-  border-radius: 8px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.browse-auctions-link:hover,
-.won-auctions-primary-link:hover {
-  background: #1d4ed8;
-}
-
-.won-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  margin-top: 30px;
-}
-
-.won-pagination button {
-  padding: 9px 15px;
-  color: #ffffff;
-  background: #2563eb;
-  border: none;
-  border-radius: 7px;
-  cursor: pointer;
-}
-
-.won-pagination button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.won-pagination span {
-  color: #475569;
+  font-size: 0.75rem;
   font-weight: 600;
 }
+
+.won-price-panel > strong {
+  color: #14532d;
+
+  font-size: 1.65rem;
+  font-weight: 800;
+
+  line-height: 1.4;
+  letter-spacing: -0.045em;
+
+  font-variant-numeric: tabular-nums;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   Bid Reference
+   ======================================== */
+
+.won-bid-reference {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* ========================================
+   Empty State
+   ======================================== */
+
+.won-empty-icon {
+  color: #15803d;
+
+  background: #f0fdf4;
+}
+
+/* ========================================
+   Mobile
+   ======================================== */
 
 @media (max-width: 640px) {
-  .won-auctions-header {
-    align-items: stretch;
-    flex-direction: column;
+  .won-overview {
+    gap: 16px;
+
+    min-height: 125px;
+
+    margin-bottom: 28px;
+    padding: 20px;
   }
 
-  .browse-auctions-link {
-    width: 100%;
-    box-sizing: border-box;
+  .won-overview-icon {
+    width: 58px;
+    height: 58px;
+
+    border-radius: 17px;
+  }
+
+  .won-overview-icon > svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .won-overview-content > strong {
+    font-size: 2rem;
+  }
+
+  .won-overview-decoration {
+    right: 12px;
+
+    width: 105px;
+    height: 105px;
+
+    opacity: 0.5;
+  }
+
+  .won-price-panel > strong {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .won-overview-decoration {
+    display: none;
   }
 }

@@ -5,19 +5,33 @@ import {
   useRef,
 } from "react";
 
-import {
-  zodResolver,
-} from "@hookform/resolvers/zod";
-
-import {
-  useForm,
-} from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
 
 import {
   Link,
   useNavigate,
   useParams,
 } from "react-router-dom";
+
+import {
+  ArrowLeft,
+  Package,
+  Wallet,
+  CalendarDays,
+  Clock3,
+  Images,
+  Upload,
+  Star,
+  Trash2,
+  Info,
+  Plus,
+  Save,
+  LoaderCircle,
+  CircleAlert,
+  ImageOff,
+  Check,
+} from "lucide-react";
 
 import {
   resolveAuctionImageUrl,
@@ -27,11 +41,8 @@ import {
   getApiErrorMessage,
 } from "../../../api/getApiErrorMessage";
 
-import ErrorMessage from
-  "../../../components/ErrorMessage";
-
-import LoadingState from
-  "../../../components/LoadingState";
+import AdminLayout from
+  "../../../layouts/AdminLayout";
 
 import useCreateAuctionMutation from
   "../../../hooks/mutations/useCreateAuctionMutation";
@@ -70,41 +81,34 @@ import {
 
 import "./AuctionFormPage.css";
 
-const EMPTY_FORM:
-  AuctionFormInput = {
-    title: "",
-    description: "",
-    startingPrice: "",
-    minimumBidIncrement: "",
-    startTime: "",
-    endTime: "",
-  };
+const EMPTY_FORM: AuctionFormInput = {
+  title: "",
+  description: "",
+  startingPrice: "",
+  minimumBidIncrement: "",
+  startTime: "",
+  endTime: "",
+};
 
 function AuctionFormPage() {
-  const navigate =
-    useNavigate();
+  const navigate = useNavigate();
 
-  const { auctionId } =
-    useParams<{
-      auctionId: string;
-    }>();
+  const { auctionId } = useParams<{
+    auctionId: string;
+  }>();
 
-  const editing =
-    auctionId !== undefined;
+  const editing = auctionId !== undefined;
 
   const initializedAuctionIdRef =
-    useRef<string | null>(
-      null,
-    );
+    useRef<string | null>(null);
 
-  const formSchema =
-    useMemo(
-      () =>
-        createAuctionFormSchema(
-          editing,
-        ),
-      [editing],
-    );
+  const fileInputRef =
+    useRef<HTMLInputElement | null>(null);
+
+  const formSchema = useMemo(
+    () => createAuctionFormSchema(editing),
+    [editing],
+  );
 
   const {
     register,
@@ -122,29 +126,25 @@ function AuctionFormPage() {
     unknown,
     AuctionFormValues
   >({
-    resolver:
-      zodResolver(
-        formSchema,
-      ),
+    resolver: zodResolver(formSchema),
 
-    defaultValues:
-      EMPTY_FORM,
+    defaultValues: EMPTY_FORM,
 
     mode: "onSubmit",
   });
 
+  /* ========================================
+     Queries and Mutations
+     ======================================== */
+
   const auctionQuery =
     useAuctionDetailsQuery(
-      editing
-        ? auctionId
-        : undefined,
+      editing ? auctionId : undefined,
     );
 
   const imagesQuery =
     useAuctionImagesQuery(
-      editing
-        ? auctionId
-        : undefined,
+      editing ? auctionId : undefined,
     );
 
   const createMutation =
@@ -162,11 +162,13 @@ function AuctionFormPage() {
   const deleteImageMutation =
     useDeleteAuctionImageMutation();
 
-  const auction =
-    auctionQuery.data;
+  const auction = auctionQuery.data;
 
-  const images =
-    imagesQuery.data ?? [];
+  const images = imagesQuery.data ?? [];
+
+  /* ========================================
+     Initialize Edit Form
+     ======================================== */
 
   useEffect(() => {
     if (
@@ -178,27 +180,22 @@ function AuctionFormPage() {
     }
 
     if (
-      initializedAuctionIdRef
-        .current === auctionId
+      initializedAuctionIdRef.current ===
+      auctionId
     ) {
       return;
     }
 
     reset({
-      title:
-        auction.title,
+      title: auction.title,
 
-      description:
-        auction.description,
+      description: auction.description,
 
       startingPrice:
-        auction.startingPrice
-          .toString(),
+        auction.startingPrice.toString(),
 
       minimumBidIncrement:
-        auction
-          .minimumBidIncrement
-          .toString(),
+        auction.minimumBidIncrement.toString(),
 
       startTime:
         toLocalDateTimeInput(
@@ -220,12 +217,15 @@ function AuctionFormPage() {
     reset,
   ]);
 
+  /* ========================================
+     Eligibility and Pending States
+     ======================================== */
+
   const auctionIsEditable =
     !auction ||
     auction.status === "DRAFT" ||
     (
-      auction.status ===
-        "SCHEDULED" &&
+      auction.status === "SCHEDULED" &&
       new Date(
         auction.startTime,
       ).getTime() > Date.now()
@@ -235,6 +235,18 @@ function AuctionFormPage() {
     isSubmitting ||
     createMutation.isPending ||
     updateMutation.isPending;
+
+  const imageActionPending =
+    uploadMutation.isPending ||
+    setPrimaryMutation.isPending ||
+    deleteImageMutation.isPending;
+
+  const busy =
+    saving || imageActionPending;
+
+  /* ========================================
+     Error Messages
+     ======================================== */
 
   const uploadError =
     uploadMutation.isError
@@ -296,7 +308,8 @@ function AuctionFormPage() {
     uploadError ||
     setPrimaryError ||
     deleteImageError ||
-    saveError;
+    saveError ||
+    "";
 
   function clearMutationErrors() {
     createMutation.reset();
@@ -306,20 +319,23 @@ function AuctionFormPage() {
     deleteImageMutation.reset();
   }
 
+  /* ========================================
+     Upload Images
+     ======================================== */
+
   async function handleImageSelection(
-    event:
-      ChangeEvent<HTMLInputElement>,
+    event: ChangeEvent<HTMLInputElement>,
   ) {
-    const selectedFiles =
-      Array.from(
-        event.target.files ?? [],
-      );
+    const selectedFiles = Array.from(
+      event.target.files ?? [],
+    );
 
     event.target.value = "";
 
     if (
       !auctionId ||
-      selectedFiles.length === 0
+      selectedFiles.length === 0 ||
+      busy
     ) {
       return;
     }
@@ -329,14 +345,11 @@ function AuctionFormPage() {
         selectedFiles.length >
       8
     ) {
-      setError(
-        "root",
-        {
-          type: "manual",
-          message:
-            "An auction cannot contain more than 8 images.",
-        },
-      );
+      setError("root", {
+        type: "manual",
+        message:
+          "An auction cannot contain more than 8 images.",
+      });
 
       return;
     }
@@ -347,19 +360,21 @@ function AuctionFormPage() {
     try {
       await uploadMutation.mutateAsync({
         auctionId,
-        files:
-          selectedFiles,
+        files: selectedFiles,
       });
     } catch {
-      // Mutation error is displayed
-      // through uploadMutation.error.
+      // Error is displayed through mutation state.
     }
   }
+
+  /* ========================================
+     Set Primary Image
+     ======================================== */
 
   async function handleSetPrimary(
     imageId: string,
   ) {
-    if (!auctionId) {
+    if (!auctionId || busy) {
       return;
     }
 
@@ -372,22 +387,24 @@ function AuctionFormPage() {
         imageId,
       });
     } catch {
-      // Mutation error is displayed
-      // through setPrimaryMutation.error.
+      // Error is displayed through mutation state.
     }
   }
+
+  /* ========================================
+     Delete Image
+     ======================================== */
 
   async function handleDeleteImage(
     imageId: string,
   ) {
-    if (!auctionId) {
+    if (!auctionId || busy) {
       return;
     }
 
-    const confirmed =
-      window.confirm(
-        "Delete this auction image?",
-      );
+    const confirmed = window.confirm(
+      "Delete this auction image?",
+    );
 
     if (!confirmed) {
       return;
@@ -402,578 +419,1049 @@ function AuctionFormPage() {
         imageId,
       });
     } catch {
-      // Mutation error is displayed
-      // through deleteImageMutation.error.
+      // Error is displayed through mutation state.
     }
   }
 
-  const onSubmit =
-    handleSubmit(
-      async (
-        values:
-          AuctionFormValues,
-      ) => {
-        clearErrors("root");
-        clearMutationErrors();
+  /* ========================================
+     Submit Auction Form
+     ======================================== */
 
-        const startDate =
-          new Date(
-            values.startTime,
-          );
+  const onSubmit = handleSubmit(
+    async (values: AuctionFormValues) => {
+      if (imageActionPending) {
+        return;
+      }
 
-        const endDate =
-          new Date(
-            values.endTime,
-          );
+      clearErrors("root");
+      clearMutationErrors();
 
-        const request:
-          AuctionFormRequest = {
-            title:
-              values.title,
+      const startDate =
+        new Date(values.startTime);
 
-            description:
-              values.description,
+      const endDate =
+        new Date(values.endTime);
 
-            startingPrice:
-              Number(
-                values.startingPrice,
-              ),
+      const request: AuctionFormRequest = {
+        title: values.title,
 
-            minimumBidIncrement:
-              Number(
-                values
-                  .minimumBidIncrement,
-              ),
+        description: values.description,
 
-            startTime:
-              startDate.toISOString(),
+        startingPrice:
+          Number(values.startingPrice),
 
-            endTime:
-              endDate.toISOString(),
-          };
+        minimumBidIncrement:
+          Number(values.minimumBidIncrement),
 
-        try {
-          if (
-            editing &&
-            auctionId
-          ) {
-            await updateMutation
-              .mutateAsync({
-                auctionId,
-                request,
-              });
+        startTime:
+          startDate.toISOString(),
 
-            navigate(
-              "/admin/auctions",
-            );
+        endTime:
+          endDate.toISOString(),
+      };
 
-            return;
-          }
+      try {
+        if (editing && auctionId) {
+          await updateMutation.mutateAsync({
+            auctionId,
+            request,
+          });
 
-          const createdAuction =
-            await createMutation
-              .mutateAsync(
-                request,
-              );
+          navigate("/admin/auctions");
 
-          navigate(
-            `/admin/auctions/${createdAuction.id}/images`,
-            {
-              state: {
-                message:
-                  "Auction created. You can now upload its images.",
-              },
-            },
-          );
-        } catch {
-          // Mutation error is displayed
-          // through the mutation state.
+          return;
         }
-      },
-    );
 
-  if (
-    editing &&
-    auctionQuery.isPending
-  ) {
+        const createdAuction =
+          await createMutation.mutateAsync(
+            request,
+          );
+
+        navigate(
+          `/admin/auctions/${createdAuction.id}/images`,
+          {
+            state: {
+              message:
+                "Auction created. You can now upload its images.",
+            },
+          },
+        );
+      } catch {
+        // Error is displayed through mutation state.
+      }
+    },
+  );
+
+  /* ========================================
+     Loading State
+     ======================================== */
+
+  if (editing && auctionQuery.isPending) {
     return (
-      <section className="auction-form-page">
-        <LoadingState message="Loading auction..." />
-      </section>
+      <AdminLayout>
+        <section className="auction-form-page">
+          <div
+            className="auction-editor-loading"
+            role="status"
+          >
+            <LoaderCircle
+              className="auction-editor-spinner"
+              size={34}
+              aria-hidden="true"
+            />
+
+            <p>Loading auction...</p>
+          </div>
+        </section>
+      </AdminLayout>
     );
   }
 
+  /* ========================================
+     Load Error
+     ======================================== */
+
   if (
     editing &&
-    (
-      auctionQuery.isError ||
-      !auction
-    )
+    (auctionQuery.isError || !auction)
   ) {
     return (
-      <section className="auction-form-page">
-        <ErrorMessage
+      <AdminLayout>
+        <AuctionEditorState
+          title="Unable to load auction"
           message={
             auctionLoadError ||
             "Auction could not be loaded."
           }
-          className="admin-message admin-error"
         />
-
-        <Link
-          className="secondary-button"
-          to="/admin/auctions"
-        >
-          Back to Auctions
-        </Link>
-      </section>
+      </AdminLayout>
     );
   }
 
-  if (
-    editing &&
-    !auctionIsEditable
-  ) {
+  /* ========================================
+     Auction No Longer Editable
+     ======================================== */
+
+  if (editing && !auctionIsEditable) {
     return (
-      <section className="auction-form-page">
-        <ErrorMessage
+      <AdminLayout>
+        <AuctionEditorState
+          title="Auction cannot be edited"
           message="This auction can no longer be edited."
-          className="admin-message admin-error"
         />
-
-        <Link
-          className="secondary-button"
-          to="/admin/auctions"
-        >
-          Back to Auctions
-        </Link>
-      </section>
+      </AdminLayout>
     );
   }
+
+  /* ========================================
+     Auction Editor
+     ======================================== */
 
   return (
-    <section className="auction-form-page">
-      <header className="auction-form-page-header">
-        <div>
-          <p className="admin-eyebrow">
-            Administration
-          </p>
+    <AdminLayout>
+      <section className="auction-form-page">
 
-          <h1>
-            {editing
-              ? "Edit Auction"
-              : "Create Auction"}
-          </h1>
-
-          <p>
-            Times are entered using your
-            computer&apos;s local timezone.
-          </p>
-        </div>
+        {/* Back Navigation */}
 
         <Link
-          className="secondary-button"
+          className="auction-editor-back"
           to="/admin/auctions"
         >
-          Back to Auctions
+          <ArrowLeft
+            size={18}
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+
+          Back to auctions
         </Link>
-      </header>
 
-      <section className="auction-editor">
-        <form
-          className="auction-form"
-          onSubmit={onSubmit}
-          noValidate
-        >
-          <div className="auction-form-field auction-form-full">
-            <label htmlFor="auction-title">
-              Title
-            </label>
+        {/* Page Header */}
 
-            <input
-              id="auction-title"
-              type="text"
-              maxLength={200}
-              disabled={saving}
-              aria-invalid={
-                errors.title
-                  ? "true"
-                  : "false"
-              }
-              aria-describedby={
-                errors.title
-                  ? "auction-title-error"
-                  : undefined
-              }
-              {...register(
-                "title",
-              )}
-            />
-
-            {errors.title && (
-              <p
-                id="auction-title-error"
-                className="error-message"
-                role="alert"
-              >
-                {errors.title.message}
-              </p>
-            )}
-          </div>
-
-          <div className="auction-form-field auction-form-full">
-            <label htmlFor="auction-description">
-              Description
-            </label>
-
-            <textarea
-              id="auction-description"
-              rows={6}
-              maxLength={5000}
-              disabled={saving}
-              aria-invalid={
-                errors.description
-                  ? "true"
-                  : "false"
-              }
-              aria-describedby={
-                errors.description
-                  ? "auction-description-error"
-                  : undefined
-              }
-              {...register(
-                "description",
-              )}
-            />
-
-            {errors.description && (
-              <p
-                id="auction-description-error"
-                className="error-message"
-                role="alert"
-              >
-                {
-                  errors.description
-                    .message
-                }
-              </p>
-            )}
-          </div>
-
-          <div className="auction-form-field">
-            <label htmlFor="starting-price">
-              Starting price
-            </label>
-
-            <input
-              id="starting-price"
-              type="number"
-              min="0.01"
-              step="0.01"
-              disabled={saving}
-              aria-invalid={
-                errors.startingPrice
-                  ? "true"
-                  : "false"
-              }
-              aria-describedby={
-                errors.startingPrice
-                  ? "starting-price-error"
-                  : undefined
-              }
-              {...register(
-                "startingPrice",
-              )}
-            />
-
-            {errors.startingPrice && (
-              <p
-                id="starting-price-error"
-                className="error-message"
-                role="alert"
-              >
-                {
-                  errors.startingPrice
-                    .message
-                }
-              </p>
-            )}
-          </div>
-
-          <div className="auction-form-field">
-            <label htmlFor="minimum-increment">
-              Minimum increment
-            </label>
-
-            <input
-              id="minimum-increment"
-              type="number"
-              min="0.01"
-              step="0.01"
-              disabled={saving}
-              aria-invalid={
-                errors
-                  .minimumBidIncrement
-                  ? "true"
-                  : "false"
-              }
-              aria-describedby={
-                errors
-                  .minimumBidIncrement
-                  ? "minimum-increment-error"
-                  : undefined
-              }
-              {...register(
-                "minimumBidIncrement",
-              )}
-            />
-
-            {errors.minimumBidIncrement && (
-              <p
-                id="minimum-increment-error"
-                className="error-message"
-                role="alert"
-              >
-                {
-                  errors
-                    .minimumBidIncrement
-                    .message
-                }
-              </p>
-            )}
-          </div>
-
-          <div className="auction-form-field">
-            <label htmlFor="start-time">
-              Start time
-            </label>
-
-            <input
-              id="start-time"
-              type="datetime-local"
-              disabled={saving}
-              aria-invalid={
-                errors.startTime
-                  ? "true"
-                  : "false"
-              }
-              aria-describedby={
-                errors.startTime
-                  ? "start-time-error"
-                  : undefined
-              }
-              {...register(
-                "startTime",
-              )}
-            />
-
-            {errors.startTime && (
-              <p
-                id="start-time-error"
-                className="error-message"
-                role="alert"
-              >
-                {
-                  errors.startTime
-                    .message
-                }
-              </p>
-            )}
-          </div>
-
-          <div className="auction-form-field">
-            <label htmlFor="end-time">
-              End time
-            </label>
-
-            <input
-              id="end-time"
-              type="datetime-local"
-              disabled={saving}
-              aria-invalid={
-                errors.endTime
-                  ? "true"
-                  : "false"
-              }
-              aria-describedby={
-                errors.endTime
-                  ? "end-time-error"
-                  : undefined
-              }
-              {...register(
-                "endTime",
-              )}
-            />
-
-            {errors.endTime && (
-              <p
-                id="end-time-error"
-                className="error-message"
-                role="alert"
-              >
-                {errors.endTime.message}
-              </p>
-            )}
-          </div>
-
-          {displayedError && (
-            <p
-              className="admin-message admin-error auction-form-full"
-              role="alert"
-            >
-              {displayedError}
+        <header className="auction-form-page-header">
+          <div>
+            <p className="auction-editor-eyebrow">
+              Auction management
             </p>
-          )}
 
-          <div className="auction-form-actions auction-form-full">
-            <Link
-              className="secondary-button"
-              to="/admin/auctions"
-            >
-              Cancel
-            </Link>
+            <h1>
+              {editing
+                ? "Edit auction."
+                : "Create auction."}
+            </h1>
 
-            <button
-              className="primary-button"
-              type="submit"
-              disabled={saving}
-            >
-              {saving
-                ? "Saving..."
-                : editing
-                  ? "Save Changes"
-                  : "Create Auction"}
-            </button>
+            <p className="auction-editor-description">
+              {editing
+                ? "Update the item information, pricing and auction schedule."
+                : "Provide the item details, pricing and auction schedule."}
+            </p>
           </div>
-        </form>
 
-        {editing &&
-          auctionId && (
-          <section className="auction-image-manager">
-            <div className="auction-image-manager-header">
-              <div>
-                <h2>
-                  Auction Images
-                </h2>
+          <div
+            className="auction-editor-header-icon"
+            aria-hidden="true"
+          >
+            {editing ? (
+              <Save
+                size={28}
+                strokeWidth={1.6}
+              />
+            ) : (
+              <Package
+                size={28}
+                strokeWidth={1.6}
+              />
+            )}
+          </div>
+        </header>
 
-                <p>
-                  Upload up to 8 JPEG,
-                  PNG, or WebP images.
-                  Maximum 5 MB each.
-                </p>
+        {/* =================================
+            Auction Form
+            ================================= */}
+
+        <section className="auction-editor">
+          <form
+            className="auction-form"
+            onSubmit={onSubmit}
+            noValidate
+          >
+
+            {/* =================================
+                Section 1 — Item Information
+                ================================= */}
+
+            <section className="auction-editor-section">
+              <div className="auction-editor-section-header">
+                <span className="auction-editor-section-icon">
+                  <Package
+                    size={23}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                </span>
+
+                <div>
+                  <h2>Item information</h2>
+
+                  <p>
+                    Describe the item you're
+                    putting up for auction.
+                  </p>
+                </div>
               </div>
 
-              <label className="auction-image-upload-button">
-                {uploadMutation.isPending
-                  ? "Uploading..."
-                  : "Upload Images"}
+              <div className="auction-editor-fields">
+
+                {/* Auction Title */}
+
+                <div className="auction-form-field auction-form-full">
+                  <label htmlFor="auction-title">
+                    Auction title
+
+                    <span className="auction-required">
+                      *
+                    </span>
+                  </label>
+
+                  <input
+                    id="auction-title"
+                    type="text"
+                    placeholder="e.g. Fujifilm X-T30 Mirrorless Camera"
+                    maxLength={200}
+                    disabled={busy}
+                    aria-required="true"
+                    aria-invalid={!!errors.title}
+                    aria-describedby={
+                      errors.title
+                        ? "auction-title-error"
+                        : "auction-title-help"
+                    }
+                    {...register("title")}
+                  />
+
+                  {errors.title ? (
+                    <p
+                      id="auction-title-error"
+                      className="auction-editor-field-error"
+                      role="alert"
+                    >
+                      {errors.title.message}
+                    </p>
+                  ) : (
+                    <p
+                      id="auction-title-help"
+                      className="auction-editor-field-help"
+                    >
+                      Choose a clear, descriptive
+                      title. Maximum 200 characters.
+                    </p>
+                  )}
+                </div>
+
+                {/* Description */}
+
+                <div className="auction-form-field auction-form-full">
+                  <label htmlFor="auction-description">
+                    Description
+
+                    <span className="auction-required">
+                      *
+                    </span>
+                  </label>
+
+                  <textarea
+                    id="auction-description"
+                    rows={6}
+                    maxLength={5000}
+                    placeholder="Describe the item, its condition, specifications and included accessories..."
+                    disabled={busy}
+                    aria-required="true"
+                    aria-invalid={
+                      !!errors.description
+                    }
+                    aria-describedby={
+                      errors.description
+                        ? "auction-description-error"
+                        : "auction-description-help"
+                    }
+                    {...register("description")}
+                  />
+
+                  {errors.description ? (
+                    <p
+                      id="auction-description-error"
+                      className="auction-editor-field-error"
+                      role="alert"
+                    >
+                      {errors.description.message}
+                    </p>
+                  ) : (
+                    <p
+                      id="auction-description-help"
+                      className="auction-editor-field-help"
+                    >
+                      Help bidders understand
+                      exactly what they're bidding on.
+                      Maximum 5,000 characters.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* =================================
+                Section 2 — Pricing
+                ================================= */}
+
+            <section className="auction-editor-section">
+              <div className="auction-editor-section-header">
+                <span className="auction-editor-section-icon">
+                  <Wallet
+                    size={23}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                </span>
+
+                <div>
+                  <h2>Pricing</h2>
+
+                  <p>
+                    Configure the starting price
+                    and bidding increment.
+                  </p>
+                </div>
+              </div>
+
+              <div className="auction-editor-fields">
+
+                {/* Starting Price */}
+
+                <div className="auction-form-field">
+                  <label htmlFor="starting-price">
+                    Starting price
+
+                    <span className="auction-required">
+                      *
+                    </span>
+                  </label>
+
+                  <div className="auction-editor-price-input">
+                    <input
+                      id="starting-price"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      inputMode="decimal"
+                      placeholder="0.00"
+                      disabled={busy}
+                      aria-required="true"
+                      aria-invalid={
+                        !!errors.startingPrice
+                      }
+                      aria-describedby={
+                        errors.startingPrice
+                          ? "starting-price-error"
+                          : "starting-price-help"
+                      }
+                      {...register("startingPrice")}
+                    />
+
+                    <span>MAD</span>
+                  </div>
+
+                  {errors.startingPrice ? (
+                    <p
+                      id="starting-price-error"
+                      className="auction-editor-field-error"
+                      role="alert"
+                    >
+                      {errors.startingPrice.message}
+                    </p>
+                  ) : (
+                    <p
+                      id="starting-price-help"
+                      className="auction-editor-field-help"
+                    >
+                      The initial price of the auction.
+                    </p>
+                  )}
+                </div>
+
+                {/* Minimum Increment */}
+
+                <div className="auction-form-field">
+                  <label htmlFor="minimum-increment">
+                    Minimum bid increment
+
+                    <span className="auction-required">
+                      *
+                    </span>
+                  </label>
+
+                  <div className="auction-editor-price-input">
+                    <input
+                      id="minimum-increment"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      inputMode="decimal"
+                      placeholder="0.00"
+                      disabled={busy}
+                      aria-required="true"
+                      aria-invalid={
+                        !!errors.minimumBidIncrement
+                      }
+                      aria-describedby={
+                        errors.minimumBidIncrement
+                          ? "minimum-increment-error"
+                          : "minimum-increment-help"
+                      }
+                      {...register("minimumBidIncrement")}
+                    />
+
+                    <span>MAD</span>
+                  </div>
+
+                  {errors.minimumBidIncrement ? (
+                    <p
+                      id="minimum-increment-error"
+                      className="auction-editor-field-error"
+                      role="alert"
+                    >
+                      {
+                        errors.minimumBidIncrement
+                          .message
+                      }
+                    </p>
+                  ) : (
+                    <p
+                      id="minimum-increment-help"
+                      className="auction-editor-field-help"
+                    >
+                      Minimum increase required
+                      for subsequent bids.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* =================================
+                Section 3 — Schedule
+                ================================= */}
+
+            <section className="auction-editor-section">
+              <div className="auction-editor-section-header">
+                <span className="auction-editor-section-icon">
+                  <CalendarDays
+                    size={23}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                </span>
+
+                <div>
+                  <h2>Auction schedule</h2>
+
+                  <p>
+                    Choose when bidding
+                    begins and ends.
+                  </p>
+                </div>
+              </div>
+
+              <div className="auction-editor-fields">
+
+                {/* Start Date */}
+
+                <div className="auction-form-field">
+                  <label htmlFor="start-time">
+                    Start date and time
+
+                    <span className="auction-required">
+                      *
+                    </span>
+                  </label>
+
+                  <input
+                    id="start-time"
+                    type="datetime-local"
+                    disabled={busy}
+                    aria-required="true"
+                    aria-invalid={
+                      !!errors.startTime
+                    }
+                    aria-describedby={
+                      errors.startTime
+                        ? "start-time-error"
+                        : undefined
+                    }
+                    {...register("startTime")}
+                  />
+
+                  {errors.startTime && (
+                    <p
+                      id="start-time-error"
+                      className="auction-editor-field-error"
+                      role="alert"
+                    >
+                      {errors.startTime.message}
+                    </p>
+                  )}
+                </div>
+
+                {/* End Date */}
+
+                <div className="auction-form-field">
+                  <label htmlFor="end-time">
+                    End date and time
+
+                    <span className="auction-required">
+                      *
+                    </span>
+                  </label>
+
+                  <input
+                    id="end-time"
+                    type="datetime-local"
+                    disabled={busy}
+                    aria-required="true"
+                    aria-invalid={
+                      !!errors.endTime
+                    }
+                    aria-describedby={
+                      errors.endTime
+                        ? "end-time-error"
+                        : undefined
+                    }
+                    {...register("endTime")}
+                  />
+
+                  {errors.endTime && (
+                    <p
+                      id="end-time-error"
+                      className="auction-editor-field-error"
+                      role="alert"
+                    >
+                      {errors.endTime.message}
+                    </p>
+                  )}
+                </div>
+
+                {/* Timezone Information */}
+
+                <div className="auction-editor-note auction-form-full">
+                  <Clock3
+                    size={18}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+
+                  <p>
+                    Times are entered using your
+                    computer's local timezone.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* =================================
+                Creation Information
+                ================================= */}
+
+            {!editing && (
+              <div className="auction-editor-next-step">
+                <span className="auction-editor-next-icon">
+                  <Images
+                    size={23}
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                  />
+                </span>
+
+                <div>
+                  <strong>
+                    Next step: auction images
+                  </strong>
+
+                  <p>
+                    After creating your auction,
+                    you'll be able to upload
+                    its product images.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Error Feedback */}
+
+            {displayedError && (
+              <div
+                className="auction-editor-error"
+                role="alert"
+              >
+                <CircleAlert
+                  size={20}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+
+                <p>{displayedError}</p>
+              </div>
+            )}
+
+            {/* =================================
+                Form Actions
+                ================================= */}
+
+            <div className="auction-form-actions">
+              <p className="auction-editor-required-note">
+                <span>*</span> Required fields
+              </p>
+
+              <div className="auction-editor-action-group">
+                <Link
+                  className="auction-editor-secondary-button"
+                  to="/admin/auctions"
+                >
+                  Cancel
+                </Link>
+
+                <button
+                  className="auction-editor-primary-button"
+                  type="submit"
+                  disabled={busy}
+                >
+                  {saving ? (
+                    <LoaderCircle
+                      className="auction-editor-spinner"
+                      size={18}
+                      aria-hidden="true"
+                    />
+                  ) : editing ? (
+                    <Save
+                      size={18}
+                      strokeWidth={1.9}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Plus
+                      size={19}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  )}
+
+                  <span>
+                    {saving
+                      ? "Saving..."
+                      : editing
+                        ? "Save changes"
+                        : "Create auction"}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          {/* =================================
+              Existing Auction Image Manager
+              ================================= */}
+
+          {editing && auctionId && (
+            <section className="auction-image-manager">
+              <div className="auction-image-manager-header">
+                <div className="auction-editor-section-header">
+                  <span className="auction-editor-section-icon">
+                    <Images
+                      size={23}
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                    />
+                  </span>
+
+                  <div>
+                    <h2>Auction images</h2>
+
+                    <p>
+                      Manage product photos
+                      and the primary image.
+                    </p>
+                  </div>
+                </div>
+
+                <span className="auction-editor-image-count">
+                  {images.length} / 8 images
+                </span>
+              </div>
+
+              {/* Upload Area */}
+
+              <div className="auction-editor-upload-area">
+                <span className="auction-editor-upload-icon">
+                  <Upload
+                    size={27}
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                  />
+                </span>
+
+                <div className="auction-editor-upload-content">
+                  <strong>
+                    Upload product images
+                  </strong>
+
+                  <p>
+                    JPEG, PNG or WebP.
+                    Maximum 5 MB per image.
+                  </p>
+                </div>
 
                 <input
+                  ref={fileInputRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   multiple
+                  hidden
                   disabled={
-                    uploadMutation.isPending ||
-                    images.length >= 8
+                    busy ||
+                    images.length >= 8 ||
+                    imagesQuery.isPending ||
+                    imagesQuery.isError
                   }
                   onChange={(event) =>
-                    void handleImageSelection(
-                      event,
-                    )
+                    void handleImageSelection(event)
                   }
                 />
-              </label>
-            </div>
 
-            {imagesQuery.isPending ? (
-              <LoadingState message="Loading images..." />
-            ) : images.length === 0 ? (
-              <div className="auction-images-empty">
-                No images have been uploaded.
+                <button
+                  className="auction-editor-secondary-button"
+                  type="button"
+                  disabled={
+                    busy ||
+                    images.length >= 8 ||
+                    imagesQuery.isPending ||
+                    imagesQuery.isError
+                  }
+                  onClick={() =>
+                    fileInputRef.current?.click()
+                  }
+                >
+                  {uploadMutation.isPending ? (
+                    <LoaderCircle
+                      className="auction-editor-spinner"
+                      size={17}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Plus
+                      size={18}
+                      aria-hidden="true"
+                    />
+                  )}
+
+                  {uploadMutation.isPending
+                    ? "Uploading..."
+                    : images.length >= 8
+                      ? "Limit reached"
+                      : "Select images"}
+                </button>
               </div>
-            ) : (
-              <div className="auction-image-grid">
-                {images.map(
-                  (image) => {
+
+              {/* Image Loading State */}
+
+              {imagesQuery.isPending ? (
+                <div
+                  className="auction-editor-images-loading"
+                  role="status"
+                >
+                  <LoaderCircle
+                    className="auction-editor-spinner"
+                    size={24}
+                    aria-hidden="true"
+                  />
+
+                  Loading images...
+                </div>
+
+              /* Image Error State */
+
+              ) : imagesQuery.isError &&
+                images.length === 0 ? (
+                <div className="auction-images-empty">
+                  <CircleAlert
+                    size={30}
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                  />
+
+                  <strong>
+                    Unable to load images
+                  </strong>
+
+                  <p>{imageLoadError}</p>
+
+                  <button
+                    className="auction-editor-secondary-button"
+                    type="button"
+                    disabled={imagesQuery.isFetching}
+                    onClick={() => {
+                      void imagesQuery.refetch();
+                    }}
+                  >
+                    Try again
+                  </button>
+                </div>
+
+              /* Image Empty State */
+
+              ) : images.length === 0 ? (
+                <div className="auction-images-empty">
+                  <ImageOff
+                    size={30}
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                  />
+
+                  <strong>
+                    No images uploaded yet
+                  </strong>
+
+                  <p>
+                    Add product photos to help
+                    bidders discover your item.
+                  </p>
+                </div>
+
+              /* Image Grid */
+
+              ) : (
+                <div className="auction-image-grid">
+                  {images.map((image) => {
                     const settingPrimary =
                       setPrimaryMutation.isPending &&
                       setPrimaryMutation.variables
-                        ?.imageId ===
-                        image.id;
+                        ?.imageId === image.id;
 
                     const deleting =
                       deleteImageMutation.isPending &&
                       deleteImageMutation.variables
-                        ?.imageId ===
-                        image.id;
-
-                    const imageBusy =
-                      settingPrimary ||
-                      deleting;
+                        ?.imageId === image.id;
 
                     return (
                       <article
-                        className="auction-image-card"
                         key={image.id}
+                        className={`auction-image-card ${
+                          image.primaryImage
+                            ? "auction-image-card-primary"
+                            : ""
+                        }`}
                       >
-                        <img
-                          src={resolveAuctionImageUrl(
-                            image.url,
+                        <div className="auction-editor-image-preview">
+                          <img
+                            src={resolveAuctionImageUrl(
+                              image.url,
+                            )}
+                            alt={image.originalFilename}
+                            loading="lazy"
+                            decoding="async"
+                          />
+
+                          {image.primaryImage && (
+                            <span className="auction-primary-badge">
+                              <Star
+                                size={13}
+                                aria-hidden="true"
+                              />
+
+                              Primary
+                            </span>
                           )}
-                          alt={
-                            image.originalFilename
-                          }
-                        />
+                        </div>
+
+                        <div className="auction-editor-image-name">
+                          <span
+                            title={image.originalFilename}
+                          >
+                            {image.originalFilename}
+                          </span>
+                        </div>
 
                         <div className="auction-image-card-footer">
                           {image.primaryImage ? (
-                            <span className="auction-primary-badge">
-                              Primary
+                            <span className="auction-editor-primary-label">
+                              <Check
+                                size={15}
+                                aria-hidden="true"
+                              />
+
+                              Main image
                             </span>
                           ) : (
                             <button
+                              className="auction-editor-image-action"
                               type="button"
-                              disabled={
-                                imageBusy
-                              }
+                              disabled={busy}
                               onClick={() =>
                                 void handleSetPrimary(
                                   image.id,
                                 )
                               }
                             >
+                              {settingPrimary ? (
+                                <LoaderCircle
+                                  className="auction-editor-spinner"
+                                  size={15}
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <Star
+                                  size={15}
+                                  aria-hidden="true"
+                                />
+                              )}
+
                               {settingPrimary
                                 ? "Updating..."
-                                : "Set Primary"}
+                                : "Set primary"}
                             </button>
                           )}
 
                           <button
-                            className="auction-image-delete"
+                            className="auction-editor-image-delete"
                             type="button"
-                            disabled={
-                              imageBusy
-                            }
+                            title="Delete image"
+                            aria-label={`Delete ${image.originalFilename}`}
+                            disabled={busy}
                             onClick={() =>
                               void handleDeleteImage(
                                 image.id,
                               )
                             }
                           >
-                            {deleting
-                              ? "Deleting..."
-                              : "Delete"}
+                            {deleting ? (
+                              <LoaderCircle
+                                className="auction-editor-spinner"
+                                size={17}
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Trash2
+                                size={17}
+                                strokeWidth={1.8}
+                                aria-hidden="true"
+                              />
+                            )}
                           </button>
                         </div>
                       </article>
                     );
-                  },
-                )}
+                  })}
+                </div>
+              )}
+
+              <div className="auction-editor-image-note">
+                <Info
+                  size={16}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+
+                <p>
+                  Image changes are saved immediately.
+                  The primary image is used in
+                  marketplace auction cards.
+                </p>
               </div>
-            )}
-          </section>
-        )}
+            </section>
+          )}
+        </section>
       </section>
+    </AdminLayout>
+  );
+}
+
+/* ========================================
+   Editor Error State
+   ======================================== */
+
+interface AuctionEditorStateProps {
+  title: string;
+  message: string;
+}
+
+function AuctionEditorState({
+  title,
+  message,
+}: AuctionEditorStateProps) {
+  return (
+    <section className="auction-form-page">
+      <div className="auction-editor-state">
+        <span className="auction-editor-state-icon">
+          <CircleAlert
+            size={34}
+            strokeWidth={1.6}
+            aria-hidden="true"
+          />
+        </span>
+
+        <h1>{title}</h1>
+
+        <p role="alert">{message}</p>
+
+        <Link
+          className="auction-editor-secondary-button"
+          to="/admin/auctions"
+        >
+          <ArrowLeft
+            size={17}
+            aria-hidden="true"
+          />
+
+          Back to auctions
+        </Link>
+      </div>
     </section>
   );
 }
