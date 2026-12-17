@@ -1,4 +1,10 @@
 import {
+  lazy,
+  Suspense,
+  type ReactNode,
+} from "react";
+
+import {
   BrowserRouter,
   Route,
   Routes,
@@ -8,67 +14,119 @@ import {
   AuthProvider,
 } from "./context/AuthProvider";
 
-import MainLayout from
-  "./layouts/MainLayout";
+import MainLayout from "./layouts/MainLayout";
 
-import ProtectedRoute from
-  "./routes/ProtectedRoute";
+import ProtectedRoute from "./routes/ProtectedRoute";
 
-import AdminRoute from
-  "./routes/AdminRoute";
+import AdminRoute from "./routes/AdminRoute";
 
-import AuctionDetailsPage from
-  "./pages/public/AuctionDetailsPage";
+/* Public Pages */
 
-import AuctionsPage from
-  "./pages/public/AuctionsPage";
+const AuctionsPage = lazy(
+  () => import("./pages/public/AuctionsPage"),
+);
 
-import LoginPage from
-  "./pages/auth/LoginPage";
+const AuctionDetailsPage = lazy(
+  () => import("./pages/public/AuctionDetailsPage"),
+);
 
-import RegisterPage from
-  "./pages/auth/RegisterPage";
+const NotFoundPage = lazy(
+  () => import("./pages/public/NotFoundPage"),
+);
 
-import MyBidsPage from
-  "./pages/account/MyBidsPage";
+/* Authentication Pages */
 
-import WonAuctionsPage from
-  "./pages/account/WonAuctionsPage";
+const LoginPage = lazy(
+  () => import("./pages/auth/LoginPage"),
+);
 
-import AdminAuctionsPage from
-  "./pages/admin/auctions/AdminAuctionsPage";
+const RegisterPage = lazy(
+  () => import("./pages/auth/RegisterPage"),
+);
 
-import AuctionFormPage from
-  "./pages/admin/auctions/AuctionFormPage";
+/* Customer Pages */
 
-import AdminAuctionBidsPage from
-  "./pages/admin/auctions/AdminAuctionBidsPage";
+const MyBidsPage = lazy(
+  () => import("./pages/account/MyBidsPage"),
+);
 
-import AdminDashboardPage from
-  "./pages/admin/dashboard/AdminDashboardPage";
+const WonAuctionsPage = lazy(
+  () => import("./pages/account/WonAuctionsPage"),
+);
 
-import AuctionImagesPage from
-  "./pages/admin/auctions/AuctionImagesPage";
+/* Administration Pages */
+
+const AdminDashboardPage = lazy(
+  () => import("./pages/admin/dashboard/AdminDashboardPage"),
+);
+
+const AdminAuctionsPage = lazy(
+  () => import("./pages/admin/auctions/AdminAuctionsPage"),
+);
+
+const AuctionFormPage = lazy(
+  () => import("./pages/admin/auctions/AuctionFormPage"),
+);
+
+const AuctionImagesPage = lazy(
+  () => import("./pages/admin/auctions/AuctionImagesPage"),
+);
+
+const AdminAuctionBidsPage = lazy(
+  () => import("./pages/admin/auctions/AdminAuctionBidsPage"),
+);
+
+/* Loading Fallback */
+
+function RouteLoading() {
+  return (
+    <div
+      className="route-loading"
+      role="status"
+      aria-live="polite"
+    >
+      Loading page...
+    </div>
+  );
+}
+
+function LazyPage({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      {children}
+    </Suspense>
+  );
+}
+
+/* Application */
 
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          <Route
-            element={<MainLayout />}
-          >
+          {/* Public and Customer Routes */}
+
+          <Route element={<MainLayout />}>
             <Route
               path="/"
               element={
-                <AuctionsPage />
+                <LazyPage>
+                  <AuctionsPage />
+                </LazyPage>
               }
             />
 
             <Route
               path="/auctions/:auctionId"
               element={
-                <AuctionDetailsPage />
+                <LazyPage>
+                  <AuctionDetailsPage />
+                </LazyPage>
               }
             />
 
@@ -76,7 +134,9 @@ function App() {
               path="/my-bids"
               element={
                 <ProtectedRoute>
-                  <MyBidsPage />
+                  <LazyPage>
+                    <MyBidsPage />
+                  </LazyPage>
                 </ProtectedRoute>
               }
             />
@@ -85,17 +145,32 @@ function App() {
               path="/won-auctions"
               element={
                 <ProtectedRoute>
-                  <WonAuctionsPage />
+                  <LazyPage>
+                    <WonAuctionsPage />
+                  </LazyPage>
                 </ProtectedRoute>
               }
             />
+
+            <Route
+              path="*"
+              element={
+                <LazyPage>
+                  <NotFoundPage />
+                </LazyPage>
+              }
+            />
           </Route>
+
+          {/* Administration Routes */}
 
           <Route
             path="/admin"
             element={
               <AdminRoute>
-                <AdminDashboardPage />
+                <LazyPage>
+                  <AdminDashboardPage />
+                </LazyPage>
               </AdminRoute>
             }
           />
@@ -104,7 +179,9 @@ function App() {
             path="/admin/auctions"
             element={
               <AdminRoute>
-                <AdminAuctionsPage />
+                <LazyPage>
+                  <AdminAuctionsPage />
+                </LazyPage>
               </AdminRoute>
             }
           />
@@ -113,7 +190,9 @@ function App() {
             path="/admin/auctions/new"
             element={
               <AdminRoute>
-                <AuctionFormPage />
+                <LazyPage>
+                  <AuctionFormPage />
+                </LazyPage>
               </AdminRoute>
             }
           />
@@ -122,7 +201,9 @@ function App() {
             path="/admin/auctions/:auctionId/edit"
             element={
               <AdminRoute>
-                <AuctionFormPage />
+                <LazyPage>
+                  <AuctionFormPage />
+                </LazyPage>
               </AdminRoute>
             }
           />
@@ -131,7 +212,9 @@ function App() {
             path="/admin/auctions/:auctionId/images"
             element={
               <AdminRoute>
-                <AuctionImagesPage />
+                <LazyPage>
+                  <AuctionImagesPage />
+                </LazyPage>
               </AdminRoute>
             }
           />
@@ -140,20 +223,30 @@ function App() {
             path="/admin/auctions/:auctionId/bids"
             element={
               <AdminRoute>
-                <AdminAuctionBidsPage />
+                <LazyPage>
+                  <AdminAuctionBidsPage />
+                </LazyPage>
               </AdminRoute>
             }
           />
 
+          {/* Authentication Routes */}
+
           <Route
             path="/login"
-            element={<LoginPage />}
+            element={
+              <LazyPage>
+                <LoginPage />
+              </LazyPage>
+            }
           />
 
           <Route
             path="/register"
             element={
-              <RegisterPage />
+              <LazyPage>
+                <RegisterPage />
+              </LazyPage>
             }
           />
         </Routes>

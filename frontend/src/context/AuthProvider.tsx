@@ -1,8 +1,10 @@
+
 import {
   type ReactNode,
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -41,99 +43,199 @@ interface AuthProviderProps {
 export function AuthProvider({
   children,
 }: AuthProviderProps) {
-  const [
-    accessToken,
-    setAccessToken,
-  ] = useState<string | null>(
-    () => getAccessToken(),
-  );
+  const [accessToken, setAccessToken] =
+    useState<string | null>(
+      () => getAccessToken(),
+    );
 
   const [user, setUser] =
     useState<User | null>(null);
 
   const [loading, setLoading] =
-    useState(true);
+    useState(
+      () => getAccessToken() !== null,
+    );
 
-  const clearSession =
-    useCallback(() => {
-      clearStoredSession();
+  const sessionVersionRef =
+    useRef(0);
 
-      setAccessToken(null);
-      setUser(null);
+  /* Clear Session */
 
-      queryClient.clear();
-    }, []);
+  const clearSession = useCallback(() => {
+    sessionVersionRef.current += 1;
 
-  const logout =
-    useCallback(() => {
+    clearStoredSession();
+
+    setAccessToken(null);
+    setUser(null);
+    setLoading(false);
+
+    queryClient.clear();
+  }, []);
+
+  /* Logout */
+
+  const logout = useCallback(() => {
+    clearSession();
+  }, [clearSession]);
+
+  /* Refresh Current User */
+
+  const refreshUser = useCallback(async () => {
+    const storedToken = getAccessToken();
+
+    if (!storedToken) {
       clearSession();
-    }, [clearSession]);
+      return;
+    }
 
-  const refreshUser =
-    useCallback(async () => {
-      const storedToken =
-        getAccessToken();
+    const sessionVersion =
+      ++sessionVersionRef.current;
 
-      if (!storedToken) {
-        setAccessToken(null);
-        setUser(null);
-        setLoading(false);
+    setLoading(true);
+    setAccessToken(storedToken);
+
+    try {
+      const currentUser =
+        await getCurrentUser();
+
+      if (
+        sessionVersionRef.current !==
+        sessionVersion
+      ) {
         return;
       }
 
-      setLoading(true);
-      setAccessToken(
-        storedToken,
+      setUser(currentUser);
+    } catch {
+      if (
+        sessionVersionRef.current ===
+        sessionVersion
+      ) {
+        clearSession();
+      }
+    } finally {
+      if (
+        sessionVersionRef.current ===
+        sessionVersion
+      ) {
+        setLoading(false);
+      }
+    }
+  }, [clearSession]);
+
+  /* Start Session */
+
+  const startSession = useCallback(
+    async ({
+      accessToken: newAccessToken,
+      expiresIn,
+      user: sessionUser,
+    }: StartSessionOptions) => {
+      const sessionVersion =
+        ++sessionVersionRef.current;
+
+      queryClient.clear();
+
+      storeAccessToken(
+        newAccessToken,
+        expiresIn,
       );
 
+      setAccessToken(newAccessToken);
+      setUser(null);
+      setLoading(true);
+
+      try {
+        const currentUser =
+          sessionUser ??
+          await getCurrentUser();
+
+        if (
+          sessionVersionRef.current !==
+          sessionVersion
+        ) {
+          return;
+        }
+
+        setUser(currentUser);
+      } catch (error) {
+        if (
+          sessionVersionRef.current ===
+          sessionVersion
+        ) {
+          clearSession();
+        }
+
+        throw error;
+      } finally {
+        if (
+          sessionVersionRef.current ===
+          sessionVersion
+        ) {
+          setLoading(false);
+        }
+      }
+    },
+    [clearSession],
+  );
+
+  /* Restore Existing Session */
+
+  useEffect(() => {
+    const storedToken =
+      getAccessToken();
+
+    if (!storedToken) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const sessionVersion =
+      sessionVersionRef.current;
+
+    async function restoreSession() {
       try {
         const currentUser =
           await getCurrentUser();
 
+        if (
+          cancelled ||
+          sessionVersionRef.current !==
+            sessionVersion
+        ) {
+          return;
+        }
+
         setUser(currentUser);
       } catch {
-        clearSession();
-      } finally {
-        setLoading(false);
-      }
-    }, [clearSession]);
-
-  const startSession =
-    useCallback(
-      async ({
-        accessToken:
-          newAccessToken,
-        expiresIn,
-        user: sessionUser,
-      }: StartSessionOptions) => {
-        queryClient.clear();
-
-        storeAccessToken(
-          newAccessToken,
-          expiresIn,
-        );
-
-        setAccessToken(
-          newAccessToken,
-        );
-
-        try {
-          const currentUser =
-            sessionUser ??
-            await getCurrentUser();
-
-          setUser(currentUser);
-        } catch (error) {
+        if (
+          !cancelled &&
+          sessionVersionRef.current ===
+            sessionVersion
+        ) {
           clearSession();
-          throw error;
         }
-      },
-      [clearSession],
-    );
+      } finally {
+        if (
+          !cancelled &&
+          sessionVersionRef.current ===
+            sessionVersion
+        ) {
+          setLoading(false);
+        }
+      }
+    }
 
-  useEffect(() => {
-    void refreshUser();
-  }, [refreshUser]);
+    void restoreSession();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [clearSession]);
+
+  /* Expired Session Listener */
 
   useEffect(() => {
     function handleSessionExpired() {
@@ -152,6 +254,8 @@ export function AuthProvider({
       );
     };
   }, [clearSession]);
+
+  /* Authentication State */
 
   const authenticated =
     accessToken !== null &&
@@ -180,9 +284,7 @@ export function AuthProvider({
     );
 
   return (
-    <AuthContext.Provider
-      value={value}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

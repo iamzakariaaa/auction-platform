@@ -1,9 +1,11 @@
-
 import type {
   SyntheticEvent,
 } from "react";
 
-import { Link } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+} from "react-router-dom";
 
 import {
   Gavel,
@@ -55,6 +57,18 @@ function BidSection({
   onBidAmountChange,
   onSubmit,
 }: BidSectionProps) {
+
+  const location = useLocation();
+
+  const returnLocation =
+    location.pathname +
+    location.search +
+    location.hash;
+
+  const authState = {
+    from: returnLocation,
+  };
+
   return (
     <section
       className="bid-section"
@@ -84,6 +98,7 @@ function BidSection({
           <Link
             className="bid-primary-button"
             to="/login"
+            state={authState}
           >
             <LogIn
               size={18}
@@ -102,8 +117,10 @@ function BidSection({
 
           <p className="bid-register-prompt">
             Don't have an account?{" "}
-
-            <Link to="/register">
+            <Link
+              to="/register"
+              state={authState}
+            >
               Create one
             </Link>
           </p>

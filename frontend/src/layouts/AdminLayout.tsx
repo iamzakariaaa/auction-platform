@@ -1,4 +1,3 @@
-
 import {
   useState,
   type ReactNode,
@@ -8,6 +7,7 @@ import {
   Link,
   NavLink,
   useNavigate,
+  useLocation,
 } from "react-router-dom";
 
 import {
@@ -35,6 +35,14 @@ function AdminLayout({
   children,
 }: AdminLayoutProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const auctionsActive =
+    (
+      location.pathname === "/admin/auctions" ||
+      location.pathname.startsWith("/admin/auctions/")
+    ) &&
+    location.pathname !== "/admin/auctions/new";
 
   const { user, logout } = useAuth();
 
@@ -217,13 +225,11 @@ function AdminLayout({
                 to="/admin/auctions"
                 end
                 onClick={closeMenu}
-                className={({ isActive }) =>
-                  `admin-navlink ${
-                    isActive
-                      ? "admin-navlink-active"
-                      : ""
-                  }`
-                }
+                className={`admin-navlink ${
+                  auctionsActive
+                    ? "admin-navlink-active"
+                    : ""
+                }`}
               >
                 <Layers
                   size={20}

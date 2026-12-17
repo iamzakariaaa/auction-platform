@@ -47,6 +47,9 @@ import type {
   AuctionSummary,
 } from "../../../types/auction";
 
+import useCurrentTime from
+  "../../../hooks/useCurrentTime";
+
 import "./AdminAuctionsPage.css";
 
 const PAGE_SIZE = 12;
@@ -86,6 +89,7 @@ const STATUS_OPTIONS: {
 ];
 
 function AdminAuctionsPage() {
+  const currentTime = useCurrentTime();
   const [statusFilter, setStatusFilter] =
     useState<StatusFilter>("ALL");
 
@@ -170,39 +174,40 @@ function AdminAuctionsPage() {
   /* ========================================
      Existing Auction Eligibility Rules
      ======================================== */
+ 
+    function isEditable(
+      auction: AuctionSummary,
+    ): boolean {
+      if (auction.status === "DRAFT") {
+        return true;
+      }
 
-  function isEditable(
-    auction: AuctionSummary,
-  ): boolean {
-    if (auction.status === "DRAFT") {
-      return true;
+      return (
+        auction.status === "SCHEDULED" &&
+        new Date(
+          auction.startTime,
+        ).getTime() > currentTime
+      );
     }
 
-    return (
-      auction.status === "SCHEDULED" &&
-      new Date(
-        auction.startTime,
-      ).getTime() > Date.now()
-    );
-  }
+    function isCancellable(
+      auction: AuctionSummary,
+    ): boolean {
+      const cancellableStatus =
+        auction.status === "SCHEDULED" ||
+        auction.status === "ACTIVE";
 
-  function isCancellable(
-    auction: AuctionSummary,
-  ): boolean {
-    const cancellableStatus =
-      auction.status === "SCHEDULED" ||
-      auction.status === "ACTIVE";
+      const hasNotEnded =
+        new Date(
+          auction.endTime,
+        ).getTime() > currentTime;
 
-    const hasNotEnded =
-      new Date(
-        auction.endTime,
-      ).getTime() > Date.now();
+      return (
+        cancellableStatus &&
+        hasNotEnded
+      );
+    }
 
-    return (
-      cancellableStatus &&
-      hasNotEnded
-    );
-  }
 
   /* ========================================
      Cancel Auction

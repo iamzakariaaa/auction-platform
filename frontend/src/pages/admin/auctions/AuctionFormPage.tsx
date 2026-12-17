@@ -79,6 +79,9 @@ import {
   toLocalDateTimeInput,
 } from "../../../utils/formats";
 
+import useCurrentTime from
+  "../../../hooks/useCurrentTime";
+
 import "./AuctionFormPage.css";
 
 const EMPTY_FORM: AuctionFormInput = {
@@ -92,7 +95,7 @@ const EMPTY_FORM: AuctionFormInput = {
 
 function AuctionFormPage() {
   const navigate = useNavigate();
-
+  const currentTime = useCurrentTime();
   const { auctionId } = useParams<{
     auctionId: string;
   }>();
@@ -221,6 +224,7 @@ function AuctionFormPage() {
      Eligibility and Pending States
      ======================================== */
 
+  
   const auctionIsEditable =
     !auction ||
     auction.status === "DRAFT" ||
@@ -228,8 +232,9 @@ function AuctionFormPage() {
       auction.status === "SCHEDULED" &&
       new Date(
         auction.startTime,
-      ).getTime() > Date.now()
+      ).getTime() > currentTime
     );
+
 
   const saving =
     isSubmitting ||

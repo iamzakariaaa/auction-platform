@@ -41,18 +41,6 @@ function MainLayout() {
     authenticated,
   } = useAuth();
 
-  const isAuthPage =
-    location.pathname === "/login" ||
-    location.pathname === "/register";
-
-  if (isAuthPage) {
-    return (
-      <main className="auth-shell">
-        <Outlet />
-      </main>
-    );
-  }
-
   return (
     <div className="app-shell">
       <a
