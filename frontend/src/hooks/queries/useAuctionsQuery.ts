@@ -12,6 +12,10 @@ import {
   type AuctionListQueryParameters,
 } from "../../query/auctionKeys";
 
+/* ========================================
+   Auction List Query
+   ======================================== */
+
 function useAuctionsQuery(
   parameters:
     AuctionListQueryParameters,
@@ -26,6 +30,7 @@ function useAuctionsQuery(
       getAuctions({
         page: parameters.page,
         size: parameters.size,
+
         search: parameters.search,
 
         status:
@@ -42,8 +47,20 @@ function useAuctionsQuery(
         sort: parameters.sort,
       }),
 
+    /* Preserve existing results while loading */
+
     placeholderData:
       keepPreviousData,
+
+    /* Automatic marketplace synchronization */
+
+    refetchInterval: 10000,
+
+    refetchIntervalInBackground: false,
+
+    refetchOnWindowFocus: true,
+
+    refetchOnReconnect: true,
   });
 }
 

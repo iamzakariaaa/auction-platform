@@ -1,34 +1,34 @@
-import {
-  useQuery,
-} from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
-import {
-  getAuctionDetails,
-} from "../../api/auctionApi";
+import { getAuctionDetails } from "../../api/auctionApi";
 
-import {
-  auctionKeys,
-} from "../../query/auctionKeys";
+import { auctionKeys } from "../../query/auctionKeys";
 
 function useAuctionDetailsQuery(
   auctionId: string | undefined,
 ) {
-  const selectedAuctionId =
-    auctionId ?? "";
+  const selectedAuctionId = auctionId ?? "";
 
   return useQuery({
     queryKey:
-      auctionKeys.detail(
-        selectedAuctionId,
-      ),
+      auctionKeys.detail(selectedAuctionId),
 
     queryFn: () =>
-      getAuctionDetails(
-        selectedAuctionId,
-      ),
+      getAuctionDetails(selectedAuctionId),
 
-    enabled:
-      selectedAuctionId.length > 0,
+    enabled: selectedAuctionId.length > 0,
+
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+
+      return status === "ACTIVE" ||
+        status === "SCHEDULED"
+        ? 5000
+        : false;
+    },
+
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 }
 

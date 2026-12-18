@@ -19,11 +19,19 @@ import type {
 import {
   formatMoney,
   formatDateTime,
+  formatRemainingTime,
 } from "../utils/formats";
+
+import useCurrentTime from
+  "../hooks/useCurrentTime";
 
 interface AuctionCardProps {
   auction: AuctionSummary;
 }
+
+/* ========================================
+   Status Labels
+   ======================================== */
 
 const STATUS_LABELS: Record<AuctionStatus, string> = {
   DRAFT: "Draft",
@@ -33,11 +41,21 @@ const STATUS_LABELS: Record<AuctionStatus, string> = {
   CANCELLED: "Cancelled",
 };
 
+/* ========================================
+   Auction Card
+   ======================================== */
+
 function AuctionCard({
   auction,
 }: AuctionCardProps) {
   const detailsPath =
     `/auctions/${auction.id}`;
+
+  const currentTime = useCurrentTime();
+
+  /* ========================================
+     Auction Status
+     ======================================== */
 
   const isScheduled =
     auction.status === "SCHEDULED";
@@ -51,10 +69,60 @@ function AuctionCard({
   const showDate =
     isScheduled || isActive || isEnded;
 
+  /* ========================================
+     Live Countdown
+     ======================================== */
+
   const auctionDate =
     isScheduled
       ? auction.startTime
       : auction.endTime;
+
+  const targetTime =
+    new Date(auctionDate).getTime();
+
+  const remainingSeconds = Math.max(
+    0,
+    Math.ceil(
+      (targetTime - currentTime) / 1000,
+    ),
+  );
+
+  const hasReachedDeadline =
+    remainingSeconds === 0;
+
+  /* ========================================
+     Status and Time Labels
+     ======================================== */
+
+  const statusLabel =
+    isActive && hasReachedDeadline
+      ? "Finalizing"
+      : STATUS_LABELS[auction.status];
+
+  const timeLabel =
+    isScheduled
+      ? "Starts in"
+      : isEnded
+        ? "Ended"
+        : "Ends in";
+
+  const timeValue =
+    !Number.isFinite(targetTime)
+      ? "Unavailable"
+      : isEnded
+        ? formatDateTime(auctionDate)
+        : remainingSeconds > 0
+          ? formatRemainingTime(
+              remainingSeconds,
+            )
+          : isScheduled
+            ? "Starting soon..."
+            : "Finalizing auction...";
+
+  /* ========================================
+     Price Information
+     ======================================== */
 
   const priceLabel =
     isScheduled || auction.status === "DRAFT"
@@ -102,7 +170,7 @@ function AuctionCard({
             aria-hidden="true"
           />
 
-          {STATUS_LABELS[auction.status]}
+          {statusLabel}
         </span>
       </Link>
 
@@ -115,6 +183,8 @@ function AuctionCard({
           </Link>
         </h2>
 
+        {/* Auction Price */}
+
         <div className="auction-card-price-section">
           <span className="auction-card-price-label">
             {priceLabel}
@@ -125,7 +195,7 @@ function AuctionCard({
           </strong>
         </div>
 
-        {/* Auction Schedule */}
+        {/* Auction Countdown and Schedule */}
 
         {showDate && (
           <div className="auction-card-date">
@@ -144,16 +214,13 @@ function AuctionCard({
             )}
 
             <div className="auction-card-date-content">
-              <span>
-                {isScheduled
-                  ? "Starts"
-                  : isEnded
-                    ? "Ended"
-                    : "Ends"}
-              </span>
+              <span>{timeLabel}</span>
 
-              <time dateTime={auctionDate}>
-                {formatDateTime(auctionDate)}
+              <time
+                dateTime={auctionDate}
+                title={formatDateTime(auctionDate)}
+              >
+                {timeValue}
               </time>
             </div>
           </div>

@@ -1,4 +1,3 @@
-
 import {
   type SyntheticEvent,
   useCallback,
@@ -45,6 +44,9 @@ import useAuctionDetailsQuery from
 
 import useAuth from
   "../../hooks/useAuth";
+
+import useCurrentTime from
+  "../../hooks/useCurrentTime";
 
 import type {
   BidPlacedMessage,
@@ -123,6 +125,8 @@ function AuctionDetailsContent({
 
   const auction = auctionQuery.data;
 
+  const currentTime = useCurrentTime();
+
   /* ========================================
      Real-time Bid Updates
      ======================================== */
@@ -151,11 +155,32 @@ function AuctionDetailsContent({
     event: SyntheticEvent<
       HTMLFormElement,
       SubmitEvent
-    >,
+    >
   ) {
     event.preventDefault();
 
     if (!auctionId || !auction) {
+      return;
+    }
+
+    const now = Date.now();
+
+    if (
+      !authenticated ||
+      auction.status !== "ACTIVE" ||
+      !(
+        now >= new Date(auction.startTime).getTime() &&
+        now < new Date(auction.endTime).getTime()
+      )
+    ) {
+      setBidMessage("");
+
+      setBidErrorMessage(
+        "This auction is no longer accepting bids.",
+      );
+
+      void auctionQuery.refetch();
+
       return;
     }
 
@@ -261,10 +286,33 @@ function AuctionDetailsContent({
       : auction.currentPrice +
         auction.minimumBidIncrement;
 
-  const canBid =
-    authenticated &&
-    auction.status === "ACTIVE" &&
-    auction.timeRemainingSeconds > 0;
+  /* ========================================
+     Live Countdown
+     ======================================== */
+
+  const startTime =
+    new Date(auction.startTime).getTime();
+
+  const endTime =
+    new Date(auction.endTime).getTime();
+
+  const timeUntilStartSeconds = Math.max(
+    0,
+    Math.ceil(
+      (startTime - currentTime) / 1000,
+    ),
+  );
+
+  const timeRemainingSeconds = Math.max(
+    0,
+    Math.ceil(
+      (endTime - currentTime) / 1000,
+    ),
+  );
+
+  /* ========================================
+     Auction Status
+     ======================================== */
 
   const isActive =
     auction.status === "ACTIVE";
@@ -275,12 +323,22 @@ function AuctionDetailsContent({
   const isEnded =
     auction.status === "ENDED";
 
+  const canBid =
+    authenticated &&
+    isActive &&
+    currentTime >= startTime &&
+    currentTime < endTime;
+
   const priceLabel =
     isEnded && auction.bidCount > 0
       ? "Final price"
       : auction.bidCount === 0
         ? "Starting price"
         : "Current highest bid";
+
+  /* ========================================
+     Image Selection
+     ======================================== */
 
   const resolvedImageId =
     auction.images.some(
@@ -458,7 +516,7 @@ function AuctionDetailsContent({
               </strong>
             </div>
 
-            {/* Auction Time */}
+            {/* Live Auction Countdown */}
 
             {isActive && (
               <div className="auction-time-panel">
@@ -473,9 +531,11 @@ function AuctionDetailsContent({
                 </div>
 
                 <strong className="auction-time-value">
-                  {formatRemainingTime(
-                    auction.timeRemainingSeconds,
-                  )}
+                  {timeRemainingSeconds > 0
+                    ? formatRemainingTime(
+                        timeRemainingSeconds,
+                      )
+                    : "Finalizing auction..."}
                 </strong>
 
                 <span className="auction-time-caption">
@@ -484,7 +544,7 @@ function AuctionDetailsContent({
               </div>
             )}
 
-            {/* Upcoming Auction */}
+            {/* Upcoming Auction Countdown */}
 
             {isScheduled && (
               <div className="auction-time-panel">
@@ -498,9 +558,17 @@ function AuctionDetailsContent({
                   <span>Auction starts</span>
                 </div>
 
-                <strong className="auction-scheduled-value">
-                  {formatDateTime(auction.startTime)}
+                <strong className="auction-time-value">
+                  {timeUntilStartSeconds > 0
+                    ? formatRemainingTime(
+                        timeUntilStartSeconds,
+                      )
+                    : "Waiting to start..."}
                 </strong>
+
+                <span className="auction-time-caption">
+                  Starts {formatDateTime(auction.startTime)}
+                </span>
               </div>
             )}
 
@@ -756,7 +824,6 @@ function AuctionDetailsSkeleton() {
             <div className="details-skeleton-heading details-skeleton-shimmer" />
 
             <div className="details-skeleton-line details-skeleton-shimmer" />
-
             <div className="details-skeleton-line details-skeleton-shimmer" />
           </div>
         </div>
