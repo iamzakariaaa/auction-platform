@@ -15,8 +15,14 @@ import {
 } from "@tanstack/react-query-devtools";
 
 import App from "./App";
-import { queryClient } from
-  "./query/queryClient";
+
+import {
+  queryClient,
+} from "./query/queryClient";
+
+import {
+  RealtimeProvider,
+} from "./context/RealtimeProvider";
 
 import "./index.css";
 
@@ -27,7 +33,9 @@ createRoot(
     <QueryClientProvider
       client={queryClient}
     >
-      <App />
+      <RealtimeProvider>
+        <App />
+      </RealtimeProvider>
 
       <ReactQueryDevtools
         initialIsOpen={false}

@@ -105,7 +105,11 @@ public class WebSocketConfig
                                     !AUCTION_BID_TOPIC
                                             .matcher(destination)
                                             .matches()
+
                                             && !"/topic/auctions/lifecycle"
+                                            .equals(destination)
+
+                                            && !"/topic/auctions/bids"
                                             .equals(destination)
                             )) {
 

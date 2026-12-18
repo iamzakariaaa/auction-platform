@@ -1,4 +1,8 @@
 import {
+  useContext,
+} from "react";
+
+import {
   keepPreviousData,
   useQuery,
 } from "@tanstack/react-query";
@@ -12,6 +16,20 @@ import {
   type AuctionListQueryParameters,
 } from "../../query/auctionKeys";
 
+import {
+  RealtimeConnectionContext,
+} from "../../context/RealtimeContext";
+
+/* ========================================
+   Polling Configuration
+   ======================================== */
+
+const CONNECTED_POLLING_INTERVAL =
+  30_000;
+
+const FALLBACK_POLLING_INTERVAL =
+  10_000;
+
 /* ========================================
    Auction List Query
    ======================================== */
@@ -20,6 +38,11 @@ function useAuctionsQuery(
   parameters:
     AuctionListQueryParameters,
 ) {
+  const connected =
+    useContext(
+      RealtimeConnectionContext,
+    );
+
   return useQuery({
     queryKey:
       auctionKeys.list(
@@ -47,20 +70,26 @@ function useAuctionsQuery(
         sort: parameters.sort,
       }),
 
-    /* Preserve existing results while loading */
+    /* Preserve Existing Results */
 
     placeholderData:
       keepPreviousData,
 
-    /* Automatic marketplace synchronization */
+    /* Connection-aware Polling */
 
-    refetchInterval: 10000,
+    refetchInterval:
+      connected
+        ? CONNECTED_POLLING_INTERVAL
+        : FALLBACK_POLLING_INTERVAL,
 
-    refetchIntervalInBackground: false,
+    refetchIntervalInBackground:
+      false,
 
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus:
+      true,
 
-    refetchOnReconnect: true,
+    refetchOnReconnect:
+      true,
   });
 }
 

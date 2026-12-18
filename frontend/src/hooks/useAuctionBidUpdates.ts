@@ -1,22 +1,19 @@
 import {
+  useContext,
   useEffect,
 } from "react";
-
-import {
-  Client,
-} from "@stomp/stompjs";
 
 import {
   useQueryClient,
 } from "@tanstack/react-query";
 
 import {
-  auctionKeys,
-} from "../query/auctionKeys";
+  RealtimeContext,
+} from "../context/RealtimeContext";
 
 import {
-  bidKeys,
-} from "../query/bidKeys";
+  auctionKeys,
+} from "../query/auctionKeys";
 
 import type {
   BidPlacedMessage,
@@ -35,7 +32,7 @@ interface UseAuctionBidUpdatesOptions {
 }
 
 /* ========================================
-   Real-time Auction Updates
+   Real-time Bid Updates
    ======================================== */
 
 function useAuctionBidUpdates({
@@ -45,166 +42,96 @@ function useAuctionBidUpdates({
   const queryClient =
     useQueryClient();
 
+  const subscribe =
+    useContext(RealtimeContext);
+
   useEffect(() => {
-    if (!auctionId) {
+    if (!auctionId || !subscribe) {
       return;
     }
 
     const selectedAuctionId =
       auctionId;
 
-    let disposed = false;
-
     /* ========================================
-       Synchronize Auction Information
+       Refresh Auction Details
        ======================================== */
 
     function synchronizeAuction() {
-      if (disposed) {
-        return;
-      }
-
       void queryClient.invalidateQueries({
         queryKey:
           auctionKeys.detail(
             selectedAuctionId,
           ),
+
         exact: true,
-      });
-
-      void queryClient.invalidateQueries({
-        queryKey:
-          auctionKeys.lists(),
-      });
-
-      void queryClient.invalidateQueries({
-        queryKey:
-          bidKeys.all,
       });
     }
 
     /* ========================================
-       WebSocket Client
+       Subscribe to Bid Events
        ======================================== */
 
-    const client = new Client({
-      brokerURL:
-        import.meta.env.VITE_WS_URL,
+    const unsubscribe = subscribe(
+      `/topic/auctions/${selectedAuctionId}/bids`,
 
-      reconnectDelay: 5000,
+      (message) => {
+        try {
+          const bidUpdate =
+            JSON.parse(
+              message.body,
+            ) as BidPlacedMessage;
 
-      connectionTimeout: 10000,
+          /* Validate Incoming Message */
 
-      /* ========================================
-         Connection Established
-         ======================================== */
+          if (
+            !bidUpdate ||
+            bidUpdate.auctionId !==
+              selectedAuctionId ||
+            typeof bidUpdate.bidId !== "string" ||
+            typeof bidUpdate.bidderName !== "string" ||
+            !Number.isFinite(bidUpdate.amount) ||
+            bidUpdate.amount <= 0 ||
+            !Number.isInteger(bidUpdate.bidCount) ||
+            bidUpdate.bidCount <= 0
+          ) {
+            console.warn(
+              "Invalid bid update received.",
+            );
 
-      onConnect: () => {
-        if (disposed) {
-          return;
+            return;
+          }
+
+          /* Refresh Authoritative Data */
+
+          synchronizeAuction();
+
+          /* Notify the Page */
+
+          onBidPlaced?.(
+            bidUpdate,
+          );
+        } catch (error) {
+          console.error(
+            "Unable to process bid update.",
+            error,
+          );
         }
-
-        client.subscribe(
-          `/topic/auctions/${selectedAuctionId}/bids`,
-
-          (message) => {
-            if (disposed) {
-              return;
-            }
-
-            try {
-              const bidUpdate =
-                JSON.parse(
-                  message.body,
-                ) as BidPlacedMessage;
-
-              /* Validate Incoming Message */
-
-              if (
-                !bidUpdate ||
-                bidUpdate.auctionId !==
-                  selectedAuctionId ||
-                typeof bidUpdate.bidId !== "string" ||
-                typeof bidUpdate.bidderName !== "string" ||
-                !Number.isFinite(bidUpdate.amount) ||
-                bidUpdate.amount <= 0 ||
-                !Number.isInteger(bidUpdate.bidCount) ||
-                bidUpdate.bidCount <= 0
-              ) {
-                console.warn(
-                  "Invalid bid update received.",
-                );
-
-                return;
-              }
-
-              /* Refresh Authoritative Server Data */
-
-              synchronizeAuction();
-
-              /* Notify the Page */
-
-              onBidPlaced?.(
-                bidUpdate,
-              );
-            } catch (error) {
-              console.error(
-                "Unable to process the bid update.",
-                error,
-              );
-            }
-          },
-        );
-
-        /* Recover Missed Updates */
-
-        synchronizeAuction();
       },
+    );
 
-      /* ========================================
-         Connection Errors
-         ======================================== */
+    /* Recover Changes Since Last Visit */
 
-      onStompError: (frame) => {
-        if (disposed) {
-          return;
-        }
-
-        console.error(
-          "The WebSocket broker reported an error.",
-          frame,
-        );
-      },
-
-      onWebSocketError: (event) => {
-        if (disposed) {
-          return;
-        }
-
-        console.error(
-          "The WebSocket connection failed.",
-          event,
-        );
-      },
-    });
+    synchronizeAuction();
 
     /* ========================================
-       Activate Connection
+       Subscription Cleanup
        ======================================== */
 
-    client.activate();
-
-    /* ========================================
-       Cleanup
-       ======================================== */
-
-    return () => {
-      disposed = true;
-
-      void client.deactivate();
-    };
+    return unsubscribe;
   }, [
     auctionId,
+    subscribe,
     onBidPlaced,
     queryClient,
   ]);
