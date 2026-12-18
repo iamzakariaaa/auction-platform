@@ -9,7 +9,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     open-in-view: false
     show-sql: false
     properties:
@@ -36,7 +36,7 @@ auction:
   images:
     storage-location: uploads/auctions
   lifecycle:
-    interval: 30000
+    interval: 5000
 
 management:
   endpoints:

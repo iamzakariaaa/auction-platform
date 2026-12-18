@@ -1,9 +1,11 @@
 import {
   useEffect,
 } from "react";
+
 import {
   Client,
 } from "@stomp/stompjs";
+
 import {
   useQueryClient,
 } from "@tanstack/react-query";
@@ -12,13 +14,17 @@ import {
   auctionKeys,
 } from "../query/auctionKeys";
 
-import type {
-  AuctionDetails,
-} from "../types/auction";
+import {
+  bidKeys,
+} from "../query/bidKeys";
 
 import type {
   BidPlacedMessage,
 } from "../types/bid";
+
+/* ========================================
+   Hook Options
+   ======================================== */
 
 interface UseAuctionBidUpdatesOptions {
   auctionId: string | undefined;
@@ -27,6 +33,10 @@ interface UseAuctionBidUpdatesOptions {
     bid: BidPlacedMessage,
   ) => void;
 }
+
+/* ========================================
+   Real-time Auction Updates
+   ======================================== */
 
 function useAuctionBidUpdates({
   auctionId,
@@ -43,57 +53,96 @@ function useAuctionBidUpdates({
     const selectedAuctionId =
       auctionId;
 
+    let disposed = false;
+
+    /* ========================================
+       Synchronize Auction Information
+       ======================================== */
+
+    function synchronizeAuction() {
+      if (disposed) {
+        return;
+      }
+
+      void queryClient.invalidateQueries({
+        queryKey:
+          auctionKeys.detail(
+            selectedAuctionId,
+          ),
+        exact: true,
+      });
+
+      void queryClient.invalidateQueries({
+        queryKey:
+          auctionKeys.lists(),
+      });
+
+      void queryClient.invalidateQueries({
+        queryKey:
+          bidKeys.all,
+      });
+    }
+
+    /* ========================================
+       WebSocket Client
+       ======================================== */
+
     const client = new Client({
       brokerURL:
         import.meta.env.VITE_WS_URL,
 
       reconnectDelay: 5000,
 
+      connectionTimeout: 10000,
+
+      /* ========================================
+         Connection Established
+         ======================================== */
+
       onConnect: () => {
+        if (disposed) {
+          return;
+        }
+
         client.subscribe(
           `/topic/auctions/${selectedAuctionId}/bids`,
 
           (message) => {
+            if (disposed) {
+              return;
+            }
+
             try {
               const bidUpdate =
                 JSON.parse(
                   message.body,
                 ) as BidPlacedMessage;
 
-              queryClient.setQueryData<
-                AuctionDetails
-              >(
-                auctionKeys.detail(
-                  selectedAuctionId,
-                ),
+              /* Validate Incoming Message */
 
-                (currentAuction) => {
-                  if (!currentAuction) {
-                    return currentAuction;
-                  }
+              if (
+                !bidUpdate ||
+                bidUpdate.auctionId !==
+                  selectedAuctionId ||
+                typeof bidUpdate.bidId !== "string" ||
+                typeof bidUpdate.bidderName !== "string" ||
+                !Number.isFinite(bidUpdate.amount) ||
+                bidUpdate.amount <= 0 ||
+                !Number.isInteger(bidUpdate.bidCount) ||
+                bidUpdate.bidCount <= 0
+              ) {
+                console.warn(
+                  "Invalid bid update received.",
+                );
 
-                  return {
-                    ...currentAuction,
+                return;
+              }
 
-                    currentPrice:
-                      bidUpdate.amount,
+              /* Refresh Authoritative Server Data */
 
-                    highestBid:
-                      bidUpdate.amount,
+              synchronizeAuction();
 
-                    bidCount:
-                      bidUpdate.bidCount,
-
-                    leadingBidderName:
-                      bidUpdate.bidderName,
-                  };
-                },
-              );
-
-              void queryClient.invalidateQueries({
-                queryKey:
-                  auctionKeys.lists(),
-              });
+              /* Notify the Page */
 
               onBidPlaced?.(
                 bidUpdate,
@@ -106,9 +155,21 @@ function useAuctionBidUpdates({
             }
           },
         );
+
+        /* Recover Missed Updates */
+
+        synchronizeAuction();
       },
 
+      /* ========================================
+         Connection Errors
+         ======================================== */
+
       onStompError: (frame) => {
+        if (disposed) {
+          return;
+        }
+
         console.error(
           "The WebSocket broker reported an error.",
           frame,
@@ -116,6 +177,10 @@ function useAuctionBidUpdates({
       },
 
       onWebSocketError: (event) => {
+        if (disposed) {
+          return;
+        }
+
         console.error(
           "The WebSocket connection failed.",
           event,
@@ -123,9 +188,19 @@ function useAuctionBidUpdates({
       },
     });
 
+    /* ========================================
+       Activate Connection
+       ======================================== */
+
     client.activate();
 
+    /* ========================================
+       Cleanup
+       ======================================== */
+
     return () => {
+      disposed = true;
+
       void client.deactivate();
     };
   }, [
